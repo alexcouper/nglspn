@@ -21,7 +21,7 @@ from api.auth.jwt import (
     verify_refresh_token,
     verify_token,
 )
-from api.auth.security import auth
+from api.auth.security import auth, onboarding_auth
 from api.rate_limit import check_rate_limit
 from api.schemas.article import ArticleOut, OwnArticleCreate, OwnArticleResponse
 from api.schemas.auth import (
@@ -227,7 +227,7 @@ def logout(
 @router.get(
     "/me",
     response={200: UserResponse, 401: Error},
-    auth=auth,
+    auth=onboarding_auth,
     tags=["Authentication"],
 )
 def get_current_user_info(request: HttpRequest) -> AbstractUser:
@@ -370,7 +370,7 @@ def list_own_articles(request: HttpRequest) -> list[Article]:
 @router.post(
     "/verify-email",
     response={200: VerifyEmailResponse, 400: Error, 401: Error, 429: Error},
-    auth=auth,
+    auth=onboarding_auth,
     tags=["Authentication"],
 )
 def verify_email(
@@ -401,7 +401,7 @@ def verify_email(
 @router.post(
     "/resend-verification",
     response={200: ResendVerificationResponse, 400: Error, 401: Error},
-    auth=auth,
+    auth=onboarding_auth,
     tags=["Authentication"],
 )
 def resend_verification(
@@ -447,7 +447,7 @@ KENNI_UNAVAILABLE = "Kenni is not responding. Please try again in a moment."
         429: Error,
         503: Error,
     },
-    auth=auth,
+    auth=onboarding_auth,
     tags=["Authentication"],
 )
 def start_kenni_verification(
@@ -480,7 +480,7 @@ def start_kenni_verification(
         409: Error,
         503: Error,
     },
-    auth=auth,
+    auth=onboarding_auth,
     tags=["Authentication"],
 )
 def complete_kenni_verification(

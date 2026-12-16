@@ -21,6 +21,9 @@ class OnboardingStep:
     id: str
     priority: int
     check: Callable[[User], bool]
+    # While pending, the API refuses the user everything outside onboarding
+    # (`api/auth/security.py`).
+    gates_api: bool = False
 
 
 ONBOARDING_STEPS: list[OnboardingStep] = [
@@ -28,11 +31,13 @@ ONBOARDING_STEPS: list[OnboardingStep] = [
         id="verify-email",
         priority=100,
         check=lambda user: user.is_verified,
+        gates_api=True,
     ),
     OnboardingStep(
         id="verify-identity",
         priority=150,
         check=_identity_verified_or_kenni_off,
+        gates_api=True,
     ),
     OnboardingStep(
         id="complete-profile",

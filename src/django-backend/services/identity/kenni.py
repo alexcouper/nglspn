@@ -25,6 +25,9 @@ from services.identity.exceptions import KenniRejectedError, KenniUnavailableErr
 
 SCOPE = "openid national_id audkenni_name"
 HTTP_TIMEOUT_SECONDS = 10
+# Kenni sits behind Cloudflare, which answers urllib's default
+# "Python-urllib/x.y" agent with 403 (error 1010).
+USER_AGENT = "naglasupan-backend"
 # Asymmetric only: an HS* token would be checked against a key the attacker
 # can read from the JWKS.
 ID_TOKEN_ALGORITHMS = ["RS256", "PS256", "ES256"]
@@ -78,8 +81,11 @@ class KenniClient:
 
     def _discovery(self) -> dict[str, Any]:
         url = f"{self.config.issuer}/.well-known/openid-configuration"
+        request = urllib.request.Request(  # noqa: S310 - https URL from config
+            url, headers={"Accept": "application/json", "User-Agent": USER_AGENT}
+        )
         try:
-            return _open_json(url)
+            return _open_json(request)
         except KenniRejectedError as exc:
             # A 4xx on discovery is a broken issuer, not a bad user.
             raise KenniUnavailableError(str(exc)) from exc
@@ -130,6 +136,7 @@ class KenniClient:
         headers = {
             "Content-Type": "application/x-www-form-urlencoded",
             "Accept": "application/json",
+            "User-Agent": USER_AGENT,
         }
         # The secret in the form when Kenni takes it there: it sidesteps the
         # question of whether the server URL-decodes Basic credentials, which
@@ -168,6 +175,7 @@ class KenniClient:
         jwks = jwt.PyJWKClient(
             self._endpoint(discovery, "jwks_uri"),
             cache_jwk_set=False,
+            headers={"User-Agent": USER_AGENT},
             timeout=HTTP_TIMEOUT_SECONDS,
         )
         try:

@@ -91,6 +91,7 @@ class FakeKenni:
     status_for: dict[str, int] = field(default_factory=dict)
     codes: dict[str, IssuedCode] = field(default_factory=dict)
     timeouts: list[float | None] = field(default_factory=list)
+    user_agents: list[str | None] = field(default_factory=list)
     token_requests: list[dict[str, str]] = field(default_factory=list)
 
     def log_in(
@@ -116,6 +117,9 @@ class FakeKenni:
 
     def urlopen(self, request, timeout=None, context=None):
         self.timeouts.append(timeout)
+        self.user_agents.append(
+            None if isinstance(request, str) else request.get_header("User-agent")
+        )
         if self.down:
             reason = "connection refused"
             raise urllib.error.URLError(reason)
@@ -921,3 +925,8 @@ class TestUserResponses:
 
         assert_that(response.status_code, equal_to(200))
         assert_that(response.content.decode(), not_(contains_string(KENNITALA)))
+
+    def test_every_call_to_kenni_names_our_own_user_agent(self, client, kenni) -> None:
+        verify_with_kenni(client, kenni, unverified_user())
+
+        assert_that(set(kenni.user_agents), equal_to({"naglasupan-backend"}))

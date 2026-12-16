@@ -11,6 +11,7 @@ import competitions from "./competitions/en.json";
 import discussions from "./discussions/en.json";
 import guides from "./guides/en.json";
 import images from "./images/en.json";
+import moderation from "./moderation/en.json";
 import myProjects from "./my-projects/en.json";
 import notifications from "./notifications/en.json";
 import profile from "./profile/en.json";
@@ -26,6 +27,7 @@ export const messages = {
   discussions,
   guides,
   images,
+  moderation,
   "my-projects": myProjects,
   notifications,
   profile,

@@ -9,8 +9,15 @@ from .models import Discussion
 
 @admin.register(Discussion)
 class DiscussionAdmin(admin.ModelAdmin):
-    list_display = ("id", "project", "author", "parent", "created_at")
-    list_filter = ("created_at",)
+    list_display = (
+        "id",
+        "project",
+        "author",
+        "parent",
+        "moderation_state",
+        "created_at",
+    )
+    list_filter = ("moderation_state", "created_at")
     search_fields = ("body", "project__title", "author__email")
     readonly_fields = ("id", "created_at", "updated_at")
     ordering = ("-created_at",)

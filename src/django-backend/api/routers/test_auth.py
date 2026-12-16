@@ -6,7 +6,9 @@ import pytest
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
+from django.db import connection
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from hamcrest import (
     assert_that,
@@ -32,7 +34,7 @@ from tests.assertions import (
     assert_sets_refresh_cookie,
     refresh_cookie,
 )
-from tests.factories import UserFactory, make_refresh_token
+from tests.factories import UserFactory, make_moderator, make_refresh_token
 
 User = get_user_model()
 
@@ -617,6 +619,41 @@ class TestGetCurrentUser:
             response.json()["groups"],
             contains_inanyorder("reviewers", "editors"),
         )
+
+
+def get_me(client, user):
+    token = create_access_token(user.id)
+    return client.get("/api/auth/me", HTTP_AUTHORIZATION=f"Bearer {token}")
+
+
+def group_queries(captured):
+    return [q for q in captured.captured_queries if '"auth_group"' in q["sql"]]
+
+
+class TestCurrentUserIsModerator:
+    def test_moderator_is_reported_as_moderator(self, client, db) -> None:
+        response = get_me(client, make_moderator())
+
+        assert_that(response.json(), has_entries(is_moderator=True))
+
+    def test_superuser_is_reported_as_moderator(self, client, db) -> None:
+        response = get_me(client, UserFactory(is_superuser=True))
+
+        assert_that(response.json(), has_entries(is_moderator=True))
+
+    def test_plain_user_is_not_reported_as_moderator(self, client, db) -> None:
+        response = get_me(client, UserFactory())
+
+        assert_that(response.json(), has_entries(is_moderator=False))
+
+    def test_groups_and_is_moderator_share_one_query(self, client, db) -> None:
+        moderator = make_moderator()
+
+        with CaptureQueriesContext(connection) as captured:
+            response = get_me(client, moderator)
+
+        assert_that(response.json(), has_entries(groups=["moderators"]))
+        assert_that(len(group_queries(captured)), equal_to(1))
 
 
 class TestUpdateCurrentUser:

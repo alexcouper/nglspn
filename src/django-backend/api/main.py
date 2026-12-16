@@ -13,6 +13,7 @@ from api.routers import (
     discussions,
     feed,
     follows,
+    moderation,
     my_projects,
     my_review,
     notifications,
@@ -44,6 +45,7 @@ api.add_router("/tags", tags.router)
 api.add_router("/competitions", competitions.router)
 api.add_router("/users", users.router)
 api.add_router("/notifications", notifications.router)
+api.add_router("/moderation", moderation.router)
 
 
 @api.get("/")

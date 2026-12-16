@@ -1,8 +1,15 @@
 import pytest
-from hamcrest import assert_that, equal_to, has_entries, has_length
+from hamcrest import assert_that, contains_exactly, equal_to, has_entries, has_length
 
+from apps.discussions.models import DiscussionModerationState
 from apps.projects.models import ProjectStatus
-from tests.factories import DiscussionFactory, ProjectFactory, UserFactory
+from apps.users.models import TrustLevel
+from tests.factories import (
+    DiscussionFactory,
+    ProjectFactory,
+    UserFactory,
+    make_moderator,
+)
 
 
 @pytest.mark.django_db
@@ -164,3 +171,140 @@ class TestDeleteDiscussion:
             f"/api/projects/{project.id}/discussions/{discussion.id}",
         )
         assert_that(response.status_code, equal_to(401))
+
+
+# ----------------------------------------------------------------------
+# Moderation: what each viewer is sent
+# ----------------------------------------------------------------------
+
+
+def headers_for(user) -> dict:
+    from api.auth.jwt import create_access_token  # noqa: PLC0415
+
+    return {"HTTP_AUTHORIZATION": f"Bearer {create_access_token(user.id)}"}
+
+
+def held_thread(project, author=None, body="Held"):
+    return DiscussionFactory(
+        project=project,
+        author=author or UserFactory(trust_level=TrustLevel.DISTRUSTED),
+        body=body,
+        moderation_state=DiscussionModerationState.PENDING,
+    )
+
+
+def listed(client, viewer, project) -> list[dict]:
+    response = client.get(
+        f"/api/projects/{project.id}/discussions", **headers_for(viewer)
+    )
+    assert_that(response.status_code, equal_to(200))
+    return response.json()
+
+
+def listed_bodies(client, viewer, project) -> list[str]:
+    return [d["body"] for d in listed(client, viewer, project)]
+
+
+@pytest.mark.django_db
+class TestModeratedDiscussionsInTheList:
+    def test_the_author_sees_their_held_thread_with_its_state(self, client) -> None:
+        project = ProjectFactory(status=ProjectStatus.APPROVED)
+        thread = held_thread(project)
+
+        assert_that(
+            listed(client, thread.author, project),
+            contains_exactly(has_entries(body="Held", moderation_state="pending")),
+        )
+
+    def test_another_user_is_not_sent_it(self, client) -> None:
+        project = ProjectFactory(status=ProjectStatus.APPROVED)
+        held_thread(project)
+        DiscussionFactory(project=project, body="Visible")
+
+        assert_that(
+            listed_bodies(client, UserFactory(), project), equal_to(["Visible"])
+        )
+
+    def test_a_moderator_reads_it_in_the_queue_not_the_thread(self, client) -> None:
+        project = ProjectFactory(status=ProjectStatus.APPROVED)
+        held_thread(project)
+
+        assert_that(listed_bodies(client, make_moderator(), project), equal_to([]))
+
+    def test_others_see_visible_rows_as_visible(self, client) -> None:
+        project = ProjectFactory(status=ProjectStatus.APPROVED)
+        DiscussionFactory(project=project)
+
+        assert_that(
+            listed(client, UserFactory(), project),
+            contains_exactly(has_entries(moderation_state="visible")),
+        )
+
+    def test_a_held_reply_reaches_its_author_only(self, client) -> None:
+        project = ProjectFactory(status=ProjectStatus.APPROVED)
+        thread = DiscussionFactory(project=project)
+        replier = UserFactory(trust_level=TrustLevel.DISTRUSTED)
+        DiscussionFactory(
+            project=project,
+            parent=thread,
+            author=replier,
+            body="Held reply",
+            moderation_state=DiscussionModerationState.PENDING,
+        )
+
+        (as_author,) = listed(client, replier, project)
+        (as_thread_author,) = listed(client, thread.author, project)
+
+        assert_that(
+            as_author["replies"],
+            contains_exactly(
+                has_entries(body="Held reply", moderation_state="pending")
+            ),
+        )
+        assert_that(as_thread_author["replies"], equal_to([]))
+
+    def test_editing_a_thread_does_not_return_others_held_replies(self, client) -> None:
+        project = ProjectFactory(status=ProjectStatus.APPROVED)
+        thread = DiscussionFactory(project=project)
+        DiscussionFactory(
+            project=project,
+            parent=thread,
+            moderation_state=DiscussionModerationState.PENDING,
+        )
+
+        response = client.patch(
+            f"/api/projects/{project.id}/discussions/{thread.id}",
+            data={"body": "Edited"},
+            content_type="application/json",
+            **headers_for(thread.author),
+        )
+
+        assert_that(response.status_code, equal_to(200))
+        assert_that(response.json()["replies"], equal_to([]))
+
+    def test_a_distrusted_authors_post_comes_back_pending(self, client) -> None:
+        project = ProjectFactory(status=ProjectStatus.APPROVED)
+        author = UserFactory(trust_level=TrustLevel.DISTRUSTED)
+
+        response = client.post(
+            f"/api/projects/{project.id}/discussions",
+            data={"body": "Hello"},
+            content_type="application/json",
+            **headers_for(author),
+        )
+
+        assert_that(response.status_code, equal_to(201))
+        assert_that(response.json(), has_entries(moderation_state="pending"))
+
+    def test_replying_to_someone_elses_held_thread_is_not_found(self, client) -> None:
+        project = ProjectFactory(status=ProjectStatus.APPROVED)
+        thread = held_thread(project)
+
+        response = client.post(
+            f"/api/projects/{project.id}/discussions/{thread.id}/replies",
+            data={"body": "Hi"},
+            content_type="application/json",
+            **headers_for(UserFactory()),
+        )
+
+        assert_that(response.status_code, equal_to(404))

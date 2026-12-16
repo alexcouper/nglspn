@@ -28,6 +28,10 @@ The discussions handler interface SHALL support an `update_discussion(discussion
 - **WHEN** `update_discussion` is called with a valid discussion_id, the author's user_id, and a new body
 - **THEN** the discussion's body is updated and the updated discussion is returned
 
+#### Scenario: Saving the same body is not an edit
+- **WHEN** `update_discussion` is called by the author with the body the discussion already has
+- **THEN** nothing is saved: neither `updated_at` nor `content_edited_at` moves, and `is_edited` does not change
+
 #### Scenario: Service rejects non-author edit
 - **WHEN** `update_discussion` is called with a user_id that is not the author
 - **THEN** `NotDiscussionAuthorError` is raised

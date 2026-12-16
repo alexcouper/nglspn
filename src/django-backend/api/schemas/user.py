@@ -27,6 +27,7 @@ class UserResponse(Schema):
     avatar_url: str | None = None
     created_at: datetime
     groups: list[str]
+    is_moderator: bool
     opt_in_to_external_promotions: bool
     discussion_email_frequency: str
     article_email_frequency: str
@@ -34,7 +35,7 @@ class UserResponse(Schema):
 
     @staticmethod
     def resolve_groups(obj: Any) -> list[str]:
-        return list(obj.groups.values_list("name", flat=True))
+        return obj.group_names
 
     @staticmethod
     def resolve_pending_onboarding_steps(obj: Any) -> list[str]:

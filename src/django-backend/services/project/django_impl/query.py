@@ -8,6 +8,7 @@ from django.db.models import Count, Q, QuerySet, prefetch_related_objects
 from django.db.models.functions import Coalesce, Lower
 from django.utils import timezone
 
+from apps.discussions.models import DiscussionModerationState
 from apps.projects.models import (
     Competition,
     CompetitionEntry,
@@ -38,7 +39,13 @@ ALLOWED_SORT_FIELDS = {"created_at", "title", "updated_at"}
 
 
 def _top_level_discussion_count() -> Count:
-    return Count("discussions", filter=Q(discussions__parent__isnull=True))
+    return Count(
+        "discussions",
+        filter=Q(
+            discussions__parent__isnull=True,
+            discussions__moderation_state=DiscussionModerationState.VISIBLE,
+        ),
+    )
 
 
 def _discover_queryset() -> QuerySet[Project]:

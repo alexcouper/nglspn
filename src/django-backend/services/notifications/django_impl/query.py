@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 from django.db.models import F, Q
 from django.db.models.functions import Coalesce
 
+from apps.discussions.models import live_q
 from apps.notifications.models import Notification
 from services.notifications.query_interface import NotificationQueryInterface
 
@@ -21,7 +22,9 @@ def _unread_qs(user_id: UUID) -> QuerySet[Notification]:
 
 
 def _unread_discussion_qs(user_id: UUID) -> QuerySet[Notification]:
-    return _unread_qs(user_id).filter(discussion__isnull=False)
+    # A discussion hidden after its notifications went out drops out of the
+    # bell, and comes back if it is accepted again.
+    return _unread_qs(user_id).filter(live_q("discussion__"), discussion__isnull=False)
 
 
 def _unread_article_qs(user_id: UUID) -> QuerySet[Notification]:

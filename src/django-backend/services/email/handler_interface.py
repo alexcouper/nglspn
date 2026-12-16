@@ -8,6 +8,7 @@ if TYPE_CHECKING:
 
     from apps.discussions.models import Discussion
     from apps.emails.models import BroadcastEmail
+    from apps.moderation.models import ModerationItem
     from apps.notifications.models import Notification
     from apps.projects.models import Project
     from apps.users.models import User
@@ -25,8 +26,8 @@ class EmailHandlerInterface(ABC):
     ) -> None: ...
 
     @abstractmethod
-    def send_new_project_notification(
-        self, project: Project, recipient_email: str
+    def send_moderation_notification(
+        self, item: ModerationItem, recipient: User
     ) -> None: ...
 
     @abstractmethod

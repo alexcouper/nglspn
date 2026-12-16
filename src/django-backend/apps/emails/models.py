@@ -116,7 +116,11 @@ class SentEmailType(models.TextChoices):
     VERIFICATION = "verification", "Verification"
     PASSWORD_RESET = "password_reset", "Password Reset"
     PROJECT_APPROVED = "project_approved", "Project Approved"
-    NEW_PROJECT_NOTIFICATION = "new_project_notification", "New Project Notification"
+    NEW_PROJECT_NOTIFICATION = (
+        "new_project_notification",
+        "New Project Notification (legacy)",
+    )
+    MODERATION_NOTIFICATION = "moderation_notification", "Moderation Notification"
     DISCUSSION_NOTIFICATION = "discussion_notification", "Discussion Notification"
     DISCUSSION_DIGEST = "discussion_digest", "Discussion Digest"
     ARTICLE_NOTIFICATION = "article_notification", "Article Notification (legacy)"

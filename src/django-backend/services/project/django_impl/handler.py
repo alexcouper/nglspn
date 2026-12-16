@@ -54,15 +54,27 @@ def _validate_tags(tag_ids: list[UUID]) -> QuerySet[Tag]:
     return valid_tags
 
 
-def _enqueue_new_project_notification(project: Project) -> None:
+def _enqueue_approval_email_after_commit(project_id: UUID) -> None:
     from api.tasks import email as email_tasks  # noqa: PLC0415
 
-    try:
-        email_tasks.send_new_project_notification.enqueue(str(project.id))
-    except Exception:
-        logger.exception(
-            "Failed to enqueue new-project notification for %s", project.id
-        )
+    def enqueue() -> None:
+        try:
+            email_tasks.send_project_approved_email.enqueue(str(project_id))
+        except Exception:
+            logger.exception("Failed to send approval email for project %s", project_id)
+
+    transaction.on_commit(enqueue)
+
+
+def _tags_change(project: Project, valid_tags: QuerySet[Tag] | None) -> bool:
+    new_ids = {tag.pk for tag in valid_tags} if valid_tags is not None else set()
+    return new_ids != set(project.tags.values_list("pk", flat=True))
+
+
+def _submit_for_review(project: Project) -> None:
+    from services import HANDLERS  # noqa: PLC0415
+
+    HANDLERS.moderation.submit_project(project)
 
 
 def _get_editable_project(project_id: UUID, user_id: UUID) -> Project:
@@ -154,19 +166,29 @@ class DjangoProjectHandler(ProjectHandlerInterface):
             domain = domain.replace("www.", "")
             update_fields["title"] = domain or "Untitled Project"
 
+        content_changed = any(
+            getattr(project, field) != value for field, value in update_fields.items()
+        ) or _tags_change(project, valid_tags)
         for field, value in update_fields.items():
             setattr(project, field, value)
+        if content_changed:
+            project.content_edited_at = timezone.now()
 
-        if project.status == ProjectStatus.REJECTED:
+        resubmitted = project.status == ProjectStatus.REJECTED
+        if resubmitted:
             project.status = ProjectStatus.PENDING
             project.rejection_reason = None
 
-        project.save()
+        with transaction.atomic():
+            project.save()
 
-        if valid_tags is not None:
-            project.tags.set(valid_tags)
-        else:
-            project.tags.clear()
+            if valid_tags is not None:
+                project.tags.set(valid_tags)
+            else:
+                project.tags.clear()
+
+            if resubmitted:
+                _submit_for_review(project)
 
         return stamp_competition_standing(project)
 
@@ -181,9 +203,11 @@ class DjangoProjectHandler(ProjectHandlerInterface):
             msg = "Only rejected projects can be resubmitted"
             raise InvalidProjectStateError(msg)
 
-        project.status = ProjectStatus.PENDING
-        project.rejection_reason = None
-        project.save()
+        with transaction.atomic():
+            project.status = ProjectStatus.PENDING
+            project.rejection_reason = None
+            project.save()
+            _submit_for_review(project)
 
         return stamp_competition_standing(project)
 
@@ -205,21 +229,65 @@ class DjangoProjectHandler(ProjectHandlerInterface):
             project.status = ProjectStatus.PENDING
             project.published_at = now
             project.submission_month = now.strftime("%Y-%m")
+            # Moderators first see the content now.
+            project.content_edited_at = now
             project.save(
                 update_fields=[
                     "status",
                     "published_at",
                     "submission_month",
+                    "content_edited_at",
                     "updated_at",
                 ]
             )
+            _submit_for_review(project)
 
         # Publishing enters no competition. Entry is its own request against
         # its own endpoint, naming the competition — see enter_competition().
 
-        _enqueue_new_project_notification(project)
-
         return stamp_competition_standing(project)
+
+    def approve(self, project_id: UUID, approved_by_id: UUID) -> Project:
+        with transaction.atomic():
+            project = _get_project_for_decision(project_id)
+            if project.status not in {ProjectStatus.PENDING, ProjectStatus.REJECTED}:
+                msg = "Only pending or rejected projects can be approved"
+                raise InvalidProjectStateError(msg)
+
+            # The approval email goes out on the first approval only. A project
+            # rejected after approval and approved again keeps its first
+            # `approved_at`, and its owners have already been told.
+            first_approval = project.approved_at is None
+            project.status = ProjectStatus.APPROVED
+            project.approved_by_id = approved_by_id
+            project.rejection_reason = None
+            if first_approval:
+                project.approved_at = timezone.now()
+            # Saved, not update()d: the feed appends from post_save.
+            project.save(
+                update_fields=[
+                    "status",
+                    "approved_by",
+                    "approved_at",
+                    "rejection_reason",
+                    "updated_at",
+                ]
+            )
+            if first_approval:
+                _enqueue_approval_email_after_commit(project.id)
+        return project
+
+    def reject(self, project_id: UUID, reason: str = "") -> Project:
+        with transaction.atomic():
+            project = _get_project_for_decision(project_id)
+            if project.status not in {ProjectStatus.PENDING, ProjectStatus.APPROVED}:
+                msg = "Only pending or approved projects can be rejected"
+                raise InvalidProjectStateError(msg)
+
+            project.status = ProjectStatus.REJECTED
+            project.rejection_reason = reason or None
+            project.save(update_fields=["status", "rejection_reason", "updated_at"])
+        return project
 
     def enter_competition(
         self, project_id: UUID, competition_id: UUID, user_id: UUID
@@ -292,6 +360,13 @@ class DjangoProjectHandler(ProjectHandlerInterface):
             raise CompetitionEntryConflictError(msg) from exc
 
         return stamp_competition_standing(project)
+
+
+def _get_project_for_decision(project_id: UUID) -> Project:
+    try:
+        return Project.objects.select_for_update().get(id=project_id)
+    except Project.DoesNotExist:
+        raise ProjectNotFoundError from None
 
 
 def _publish_preconditions_missing(project: Project) -> list[str]:

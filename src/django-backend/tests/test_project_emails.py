@@ -3,12 +3,13 @@ from unittest.mock import patch
 import pytest
 from django.contrib.admin.sites import AdminSite
 from django.contrib.messages.storage.fallback import FallbackStorage
-from django.test import RequestFactory, override_settings
+from django.test import RequestFactory
 from django.urls import reverse
 
 from api.tasks import email as email_tasks
 from apps.emails.models import SentEmail, SentEmailType
 from apps.feed.models import FeedEvent, FeedEventKind
+from apps.moderation.models import ModerationItem, ModerationReason, ModerationStatus
 from apps.projects.admin import ProjectAdmin
 from apps.projects.models import (
     ContributorRole,
@@ -18,21 +19,37 @@ from apps.projects.models import (
 )
 from services import HANDLERS, REPO
 
-from .factories import ProjectFactory, UserFactory
+from .factories import ProjectFactory, UserFactory, make_moderator
+
+
+def run_admin_action(action, projects, *, user=None, post=None):
+    admin_user = user or UserFactory(is_superuser=True, is_staff=True)
+    model_admin = ProjectAdmin(Project, AdminSite())
+    request = RequestFactory().post("/admin/projects/project/", post or {})
+    request.user = admin_user
+    request.session = "session"
+    request._messages = FallbackStorage(request)  # noqa: SLF001
+    queryset = Project.objects.filter(pk__in=[p.pk for p in projects])
+    return getattr(model_admin, action)(request, queryset)
+
+
+def assert_decided(project, status, *, by, note=""):
+    item = ModerationItem.objects.get(project=project)
+    assert item.status == status
+    assert item.resolved_by == by
+    assert item.note == note
 
 
 @pytest.mark.django_db
 class TestApproveProjectsAdminAction:
+    @pytest.fixture(autouse=True)
+    def _after_commit(self, django_capture_on_commit_callbacks):
+        # The approval email is enqueued after commit.
+        self._capture = django_capture_on_commit_callbacks
+
     def _call_action(self, projects, user=None):
-        admin_user = user or UserFactory(is_superuser=True, is_staff=True)
-        site = AdminSite()
-        model_admin = ProjectAdmin(Project, site)
-        request = RequestFactory().post("/admin/projects/project/")
-        request.user = admin_user
-        request.session = "session"
-        request._messages = FallbackStorage(request)  # noqa: SLF001
-        queryset = Project.objects.filter(pk__in=[p.pk for p in projects])
-        model_admin.approve_projects(request, queryset)
+        with self._capture(execute=True):
+            run_admin_action("approve_projects", projects, user=user)
 
     def test_sends_email_for_each_approved_project(self):
         projects = ProjectFactory.create_batch(2)
@@ -84,13 +101,76 @@ class TestApproveProjectsAdminAction:
         for project in projects:
             _assert_project_published_event(project)
 
-    def test_does_not_append_feed_events_for_non_pending_projects(self):
+    def test_approves_a_previously_rejected_project(self):
         rejected = ProjectFactory(status=ProjectStatus.REJECTED)
 
         with patch.object(HANDLERS.email, "send_project_approved_email"):
             self._call_action([rejected])
 
-        assert not FeedEvent.objects.filter(project=rejected).exists()
+        rejected.refresh_from_db()
+        assert rejected.status == ProjectStatus.APPROVED
+        _assert_project_published_event(rejected)
+
+    def test_skips_drafts(self):
+        draft = ProjectFactory(status=ProjectStatus.DRAFT)
+
+        self._call_action([draft])
+
+        draft.refresh_from_db()
+        assert draft.status == ProjectStatus.DRAFT
+        assert not FeedEvent.objects.filter(project=draft).exists()
+
+    def test_records_the_decision_against_the_admin(self):
+        admin_user = UserFactory(is_superuser=True, is_staff=True)
+        project = ProjectFactory()
+
+        with patch.object(HANDLERS.email, "send_project_approved_email"):
+            self._call_action([project], user=admin_user)
+
+        assert_decided(project, ModerationStatus.ACCEPTED, by=admin_user)
+
+
+@pytest.mark.django_db
+class TestRejectProjectsAdminAction:
+    def test_asks_for_a_reason_before_rejecting(self):
+        project = ProjectFactory()
+
+        response = run_admin_action("reject_projects", [project])
+
+        assert response.status_code == 200
+        assert b"rejection_reason" in response.content
+        project.refresh_from_db()
+        assert project.status == ProjectStatus.PENDING
+
+    def test_rejects_with_the_reason_given(self):
+        admin_user = UserFactory(is_superuser=True, is_staff=True)
+        project = ProjectFactory()
+
+        run_admin_action(
+            "reject_projects",
+            [project],
+            user=admin_user,
+            post={"apply": "Reject", "rejection_reason": "Not a project"},
+        )
+
+        project.refresh_from_db()
+        assert project.status == ProjectStatus.REJECTED
+        assert project.rejection_reason == "Not a project"
+        assert_decided(
+            project, ModerationStatus.REJECTED, by=admin_user, note="Not a project"
+        )
+
+    def test_can_reject_an_approved_project(self):
+        project = ProjectFactory(status=ProjectStatus.APPROVED)
+
+        run_admin_action(
+            "reject_projects",
+            [project],
+            post={"apply": "Reject", "rejection_reason": "Spam"},
+        )
+
+        project.refresh_from_db()
+        assert project.status == ProjectStatus.REJECTED
 
 
 def _assert_project_published_event(project: Project) -> None:
@@ -165,27 +245,39 @@ class TestSendProjectApprovedEmailTask:
 
 
 @pytest.mark.django_db
-class TestSendNewProjectNotificationTask:
-    @override_settings(NEW_PROJECT_NOTIFICATION_EMAIL="")
-    def test_noop_when_recipient_not_configured(self):
-        project = ProjectFactory()
+class TestSendModerationNotificationTask:
+    def test_emails_every_active_moderator(self):
+        moderators = {make_moderator(), UserFactory(is_superuser=True)}
+        make_moderator(is_active=False)
+        UserFactory()
+        item = _open_item_for(ProjectFactory())
 
-        with patch.object(HANDLERS.email, "send_new_project_notification") as mock_send:
-            email_tasks.send_new_project_notification.call(str(project.id))
+        with patch.object(HANDLERS.email, "send_moderation_notification") as send:
+            email_tasks.send_moderation_notification.call(str(item.id))
 
-        mock_send.assert_not_called()
+        recipients = {call.args[1] for call in send.call_args_list}
+        assert recipients == moderators
+        assert all(call.args[0].id == item.id for call in send.call_args_list)
 
-    @override_settings(NEW_PROJECT_NOTIFICATION_EMAIL="admin@example.com")
-    def test_calls_handler_with_project_and_recipient(self):
-        project = ProjectFactory()
+    def test_sends_nothing_for_an_item_already_decided(self):
+        make_moderator()
+        item = _open_item_for(ProjectFactory())
+        ModerationItem.objects.filter(pk=item.pk).update(
+            status=ModerationStatus.ACCEPTED
+        )
 
-        with patch.object(HANDLERS.email, "send_new_project_notification") as mock_send:
-            email_tasks.send_new_project_notification.call(str(project.id))
+        with patch.object(HANDLERS.email, "send_moderation_notification") as send:
+            email_tasks.send_moderation_notification.call(str(item.id))
 
-        mock_send.assert_called_once()
-        call_args = mock_send.call_args
-        assert call_args.args[0].id == project.id
-        assert call_args.args[1] == "admin@example.com"
+        send.assert_not_called()
+
+
+def _open_item_for(project: Project) -> ModerationItem:
+    return ModerationItem.objects.create(
+        project=project,
+        author=project.creator,
+        reason=ModerationReason.PROJECT_REVIEW,
+    )
 
 
 def _approved_project(**kwargs) -> Project:
@@ -341,3 +433,71 @@ class TestProjectApprovalEmailAdminViews:
 
         assert response.status_code == 200
         assert self._send_url(project).encode() not in response.content
+
+
+class FakeChangeForm:
+    """What `ProjectAdmin.save_model` reads from the change form."""
+
+    def __init__(self, *, initial_status, rejection_reason=""):
+        self.changed_data = ["status"]
+        self.initial = {"status": initial_status}
+        self.cleaned_data = {"rejection_reason": rejection_reason}
+
+
+def save_with_status(project, status, *, user, rejection_reason=""):
+    form = FakeChangeForm(
+        initial_status=project.status, rejection_reason=rejection_reason
+    )
+    project.status = status
+    project.rejection_reason = rejection_reason
+    request = RequestFactory().post("/admin/projects/project/")
+    request.user = user
+    request.session = "session"
+    request._messages = FallbackStorage(request)  # noqa: SLF001
+    ProjectAdmin(Project, AdminSite()).save_model(request, project, form, True)
+
+
+@pytest.mark.django_db
+class TestChangingStatusInTheForm:
+    def test_picking_approved_goes_through_moderation(
+        self, django_capture_on_commit_callbacks
+    ):
+        admin_user = UserFactory(is_superuser=True, is_staff=True)
+        project = ProjectFactory()
+
+        with (
+            patch.object(HANDLERS.email, "send_project_approved_email") as send,
+            django_capture_on_commit_callbacks(execute=True),
+        ):
+            save_with_status(project, ProjectStatus.APPROVED, user=admin_user)
+
+        project.refresh_from_db()
+        assert project.status == ProjectStatus.APPROVED
+        assert project.approved_by == admin_user
+        assert send.called
+        assert_decided(project, ModerationStatus.ACCEPTED, by=admin_user)
+
+    def test_picking_rejected_records_the_typed_reason(self):
+        admin_user = UserFactory(is_superuser=True, is_staff=True)
+        project = ProjectFactory()
+
+        save_with_status(
+            project, ProjectStatus.REJECTED, user=admin_user, rejection_reason="Dupe"
+        )
+
+        project.refresh_from_db()
+        assert project.status == ProjectStatus.REJECTED
+        assert project.rejection_reason == "Dupe"
+        assert_decided(project, ModerationStatus.REJECTED, by=admin_user, note="Dupe")
+
+    def test_a_draft_cannot_be_approved_from_the_form(self):
+        project = ProjectFactory(status=ProjectStatus.DRAFT)
+
+        save_with_status(
+            project,
+            ProjectStatus.APPROVED,
+            user=UserFactory(is_superuser=True, is_staff=True),
+        )
+
+        project.refresh_from_db()
+        assert project.status == ProjectStatus.DRAFT

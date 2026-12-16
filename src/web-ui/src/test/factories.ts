@@ -1,5 +1,9 @@
 import type {
+  Discussion,
+  ModerationRow,
+  ModerationUser,
   ReviewCompetitionDetailResponse,
+  Reply,
   ReviewProject,
   User,
 } from "@/lib/api";
@@ -50,6 +54,7 @@ export function makeUser(overrides: Partial<User> = {}): User {
     avatar_url: null,
     created_at: "2026-01-01T00:00:00Z",
     groups: [],
+    is_moderator: false,
     opt_in_to_external_promotions: true,
     discussion_email_frequency: "hourly",
     article_email_frequency: "hourly",
@@ -114,5 +119,87 @@ export function makeReadyReviewState(
     data,
     ranked: data.ranked_projects,
     pool: data.pool_projects,
+  };
+}
+
+let moderationRowCounter = 0;
+
+/** A queue row: an assumed author's live article with an open item. */
+export function makeModerationRow(
+  overrides: Partial<ModerationRow> = {},
+): ModerationRow {
+  moderationRowCounter += 1;
+  const n = moderationRowCounter;
+  return {
+    type: "article",
+    id: `article-${n}`,
+    title: `Article ${n}`,
+    excerpt: `What article ${n} says`,
+    body: null,
+    link: `/projects/a-project/articles/article-${n}`,
+    state: "auto",
+    is_live: true,
+    published_at: "2026-12-01T10:00:00Z",
+    content_edited_at: "2026-12-01T10:00:00Z",
+    author: {
+      id: `author-${n}`,
+      name: `Author ${n}`,
+      trust_level: "assumed",
+      joined_at: "2026-11-01T10:00:00Z",
+    },
+    last_decision: null,
+    item: {
+      id: `item-${n}`,
+      reason: "new_content",
+      status: "open",
+      created_at: "2026-12-01T10:00:00Z",
+    },
+    ...overrides,
+  };
+}
+
+let moderationUserCounter = 0;
+
+export function makeModerationUser(
+  overrides: Partial<ModerationUser> = {},
+): ModerationUser {
+  moderationUserCounter += 1;
+  return {
+    id: `user-m${moderationUserCounter}`,
+    name: `Person ${moderationUserCounter}`,
+    trust_level: "assumed",
+    joined_at: "2026-11-01T10:00:00Z",
+    is_moderator: false,
+    open_item_count: 0,
+    ...overrides,
+  };
+}
+
+let discussionCounter = 0;
+
+export function makeReply(overrides: Partial<Reply> = {}): Reply {
+  discussionCounter += 1;
+  return {
+    id: `reply-${discussionCounter}`,
+    body: `Reply ${discussionCounter}`,
+    created_at: "2026-12-01T10:00:00Z",
+    author: { id: `author-${discussionCounter}`, first_name: "Reply", last_name: "Author" },
+    is_edited: false,
+    moderation_state: "visible",
+    ...overrides,
+  };
+}
+
+export function makeDiscussion(overrides: Partial<Discussion> = {}): Discussion {
+  discussionCounter += 1;
+  return {
+    id: `discussion-${discussionCounter}`,
+    body: `Discussion ${discussionCounter}`,
+    created_at: "2026-12-01T10:00:00Z",
+    author: { id: `author-${discussionCounter}`, first_name: "Thread", last_name: "Author" },
+    is_edited: false,
+    moderation_state: "visible",
+    replies: [],
+    ...overrides,
   };
 }

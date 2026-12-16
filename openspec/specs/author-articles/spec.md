@@ -206,7 +206,7 @@ Nobody but the owner SHALL see drafts, pending or demoted articles on a profile.
 - **THEN** all four SHALL be listed with the matching badge
 
 #### Scenario: Pending review is explained
-- **GIVEN** U whose `article_trust` is false, with a published article awaiting review
+- **GIVEN** U whose `trust_level` is `distrusted`, with a published article awaiting review
 - **WHEN** U views their own profile
 - **THEN** the article SHALL carry a "pending review" badge
 

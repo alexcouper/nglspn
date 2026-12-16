@@ -1,0 +1,143 @@
+{
+  "nav": {
+    "label": "Moderation pages",
+    "queue": "Queue",
+    "content": "Content",
+    "users": "Users"
+  },
+  "queue": {
+    "metaTitle": "Moderation - naglasúpan",
+    "title": "Moderation",
+    "subtitle": "Posts waiting for a decision",
+    "tabsLabel": "Queue",
+    "tabs": {
+      "flagged": "Flagged",
+      "recent": "Recent",
+      "resolved": "Resolved"
+    },
+    "tabHints": {
+      "flagged": "Hidden from everyone but the author until accepted.",
+      "recent": "Already live. Reject to hide.",
+      "resolved": "Decided. A decision can be changed here."
+    },
+    "empty": {
+      "flagged": "Nothing flagged.",
+      "recent": "Nothing new to look at.",
+      "resolved": "No decisions yet."
+    },
+    "loadFailed": "Could not load the queue",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {page} of {pages}"
+  },
+  "row": {
+    "type": {
+      "article": "Article",
+      "project": "Project",
+      "discussion": "Discussion"
+    },
+    "live": "Live",
+    "hidden": "Hidden",
+    "reason": {
+      "distrusted_author": "Distrusted author",
+      "new_content": "New content",
+      "external_source": "External source",
+      "project_review": "Project review",
+      "moderator_action": "Moderator action"
+    },
+    "byAuthor": "by",
+    "unnamedAuthor": "Unnamed user",
+    "noAuthor": "No author",
+    "joined": "joined {date}",
+    "authorPanelLabel": "Trust level for {name}",
+    "lastDecision": "{status, select, accepted {Accepted} rejected {Rejected} other {Decided}} by {name} on {date}",
+    "someone": "a moderator",
+    "neverReviewed": "Never reviewed",
+    "view": "View",
+    "accept": "Accept",
+    "reject": "Reject",
+    "editedAt": "edited {date}",
+    "editedSinceReview": "Edited since review",
+    "showFullText": "Show full text",
+    "showLess": "Show less",
+    "showHistory": "History",
+    "hideHistory": "Hide history",
+    "preview": "Preview"
+  },
+  "reject": {
+    "title": "Reject “{title}”",
+    "noteLabel": "Note",
+    "notePlaceholder": "Why it was rejected. A project's owners see this.",
+    "distrust": "Also distrust this author",
+    "distrustHint": "What they post next stays hidden until a moderator accepts it.",
+    "confirm": "Reject"
+  },
+  "trust": {
+    "label": "Trust level",
+    "levels": {
+      "distrusted": "Distrusted",
+      "assumed": "Assumed",
+      "trusted": "Trusted"
+    }
+  },
+  "toasts": {
+    "accepted": "Accepted “{title}”",
+    "rejected": "Rejected “{title}”",
+    "rejectedAndDistrusted": "Rejected “{title}”, and its author is now distrusted",
+    "decisionFailed": "Could not save the decision",
+    "trustChanged": "{name} is now {level}",
+    "trustFailed": "Could not change the trust level"
+  },
+  "users": {
+    "metaTitle": "Moderation: users - naglasúpan",
+    "title": "Users",
+    "subtitle": "Find a person and set their trust level",
+    "searchLabel": "Search users",
+    "searchPlaceholder": "Name or email",
+    "empty": "No users found.",
+    "loadFailed": "Could not load users",
+    "openItems": "{count, plural, =0 {No open items} one {# open item} other {# open items}}",
+    "moderator": "Moderator"
+  },
+  "history": {
+    "label": "Decision history",
+    "empty": "No decisions yet.",
+    "loadFailed": "Could not load the history"
+  },
+  "content": {
+    "metaTitle": "Moderation: content - naglasúpan",
+    "title": "Content",
+    "subtitle": "Everything published, decided or not",
+    "filtersLabel": "Filter content",
+    "typeLabel": "Type",
+    "stateLabel": "State",
+    "any": "All",
+    "types": {
+      "article": "Articles",
+      "project": "Projects",
+      "discussion": "Discussions"
+    },
+    "states": {
+      "live": "Live",
+      "hidden": "Hidden",
+      "edited": "Edited since review"
+    },
+    "authorLabel": "Author",
+    "authorPlaceholder": "Name or email",
+    "qLabel": "Text",
+    "qPlaceholder": "Words in the title or text",
+    "search": "Search",
+    "clear": "Clear filters",
+    "empty": "Nothing matches these filters.",
+    "loadFailed": "Could not load content",
+    "total": "{count, plural, one {# item} other {# items}}"
+  },
+  "preview": {
+    "metaTitle": "Moderation: preview - naglasúpan",
+    "banner": "Moderator preview. This is hidden from the public.",
+    "bannerLive": "Moderator preview.",
+    "back": "Back to content",
+    "notFound": "Nothing to preview here. It may be a draft, or it no longer exists.",
+    "loadFailed": "Could not load the preview"
+  }
+}

@@ -1,0 +1,16 @@
+{{ heading }} - Naglasúpan
+==============================
+
+{{ reason_text }}
+{% if is_community_tipoff %}
+This is a community tip-off — the submitter is not the project's maker.
+{% endif %}
+Title: {{ subject_title }}
+{% if is_community_tipoff %}Submitted by{% else %}Author{% endif %}: {{ author_name }}{% if author_email %} <{{ author_email }}>{% endif %}
+
+Open the moderation queue: {{ moderation_url }}
+
+---
+Byggjum, deilum, vöxum saman
+
+(c) {{ current_year }} Naglasúpan.

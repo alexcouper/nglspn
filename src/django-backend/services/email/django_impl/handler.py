@@ -13,6 +13,7 @@ from apps.emails.models import (
     SentEmail,
     SentEmailType,
 )
+from apps.moderation.models import ModerationReason
 from services.email import EMAIL_LOGO_URL
 from services.email.handler_interface import EmailHandlerInterface
 
@@ -25,6 +26,7 @@ if TYPE_CHECKING:
 
     from apps.discussions.models import Discussion
     from apps.emails.models import BroadcastEmail
+    from apps.moderation.models import ModerationItem
     from apps.notifications.models import Notification
     from apps.projects.models import Project
     from apps.users.models import User
@@ -56,6 +58,72 @@ def _log_sent_email(
         )
     except Exception:
         logger.exception("Failed to log sent email record for %s", to_email)
+
+
+_REASON_TEXT = {
+    ModerationReason.DISTRUSTED_AUTHOR: (
+        "The author is distrusted, so this is hidden until a moderator accepts it."
+    ),
+    ModerationReason.NEW_CONTENT: (
+        "New content from an author who is not yet trusted. It is already live."
+    ),
+    ModerationReason.EXTERNAL_SOURCE: (
+        "This came from an external source and is hidden until a moderator accepts it."
+    ),
+    ModerationReason.PROJECT_REVIEW: (
+        "A new project is waiting for review before it is listed."
+    ),
+}
+
+
+def _moderation_email_content(item: ModerationItem) -> dict[str, object]:
+    """Heading, title and author for one queue item.
+
+    A project keeps the tip-off distinction the old new-project email made:
+    a tip-off's submitter is not the project's maker, and the moderator
+    should know that before approving it.
+    """
+    author = item.author
+    content: dict[str, object] = {
+        "reason_text": _REASON_TEXT.get(item.reason, ""),
+        "author_name": (author.full_name or author.email) if author else "Unknown",
+        "author_email": author.email if author else "",
+        "is_community_tipoff": False,
+    }
+    if item.project is not None:
+        is_tipoff = item.project.is_community_tipoff
+        content["is_community_tipoff"] = is_tipoff
+        content["subject_title"] = item.project.title
+        content["heading"] = (
+            "New tip-off submitted" if is_tipoff else "New project submitted"
+        )
+    elif item.article is not None:
+        content["subject_title"] = item.article.title
+        content["heading"] = (
+            "New article to review"
+            if item.reason == ModerationReason.NEW_CONTENT
+            else "Article held for review"
+        )
+    else:
+        discussion = item.discussion
+        content["subject_title"] = (
+            f"{discussion.project.title}: {_first_words(discussion.body)}"
+        )
+        content["heading"] = (
+            "New discussion to review"
+            if item.reason == ModerationReason.NEW_CONTENT
+            else "Discussion held for review"
+        )
+    return content
+
+
+_TITLE_WORDS = 8
+
+
+def _first_words(text: str) -> str:
+    words = text.split()
+    head = " ".join(words[:_TITLE_WORDS])
+    return f"{head}…" if len(words) > _TITLE_WORDS else head
 
 
 def build_digest_groups(notifications: Sequence[Notification]) -> list[dict]:
@@ -227,54 +295,46 @@ class DjangoEmailHandler(EmailHandlerInterface):
             project=project,
         )
 
-    def send_new_project_notification(
-        self, project: Project, recipient_email: str
+    def send_moderation_notification(
+        self, item: ModerationItem, recipient: User
     ) -> None:
-        creator = project.creator
-        creator_name = creator.full_name or creator.email
-        is_tipoff = project.is_community_tipoff
         context = {
-            "project_title": project.title,
-            "project_tagline": project.tagline,
-            "project_description": project.description,
-            "owner_name": creator_name,
-            "owner_email": creator.email,
-            "is_community_tipoff": is_tipoff,
+            **_moderation_email_content(item),
+            "moderation_url": f"{settings.FRONTEND_URL}/moderation",
             "logo_url": EMAIL_LOGO_URL,
             "current_year": timezone.now().year,
         }
-        html, text = render_email("new_project_notification", context)
+        html, text = render_email("moderation_notification", context)
 
-        if is_tipoff:
-            subject = f"New tip-off submitted: {project.title} - Naglasúpan"
-        else:
-            subject = f"New project submitted: {project.title} - Naglasúpan"
+        subject = f"{context['heading']}: {context['subject_title']} - Naglasúpan"
         email = EmailMultiAlternatives(
             subject=subject,
             body=text,
             from_email=settings.DEFAULT_FROM_EMAIL,
-            to=[recipient_email],
+            to=[recipient.email],
         )
         email.attach_alternative(html, "text/html")
         try:
             email.send(fail_silently=False)
         except Exception:
             _log_sent_email(
-                recipient=None,
-                email_type=SentEmailType.NEW_PROJECT_NOTIFICATION,
+                recipient=recipient,
+                email_type=SentEmailType.MODERATION_NOTIFICATION,
                 subject=subject,
-                to_email=recipient_email,
+                to_email=recipient.email,
                 success=False,
-                error_message=f"Failed to send to {recipient_email}",
+                error_message=f"Failed to send to {recipient.email}",
                 html_body=html,
+                project=item.project,
             )
             raise
         _log_sent_email(
-            recipient=None,
-            email_type=SentEmailType.NEW_PROJECT_NOTIFICATION,
+            recipient=recipient,
+            email_type=SentEmailType.MODERATION_NOTIFICATION,
             subject=subject,
-            to_email=recipient_email,
+            to_email=recipient.email,
             html_body=html,
+            project=item.project,
         )
 
     def send_broadcast(

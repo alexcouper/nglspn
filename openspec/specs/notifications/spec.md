@@ -162,6 +162,16 @@ When the recipient's `discussion_email_frequency` is `never`, the discussion not
 - **WHEN** an article notification is created (any cadence)
 - **THEN** no synchronous email send is invoked for that row at fan-out time
 
+### Requirement: Hidden discussions leave notifications
+
+A discussion notification SHALL be shown in the bell, counted in the unread summary, and sent in a digest only while its discussion is live (visible, and its thread visible). Notifications made before a discussion was rejected stay stored, unsent and out of view; if the discussion is accepted again they return. An immediate email already sent cannot be withdrawn; it links to the thread, which no longer shows the rejected discussion.
+
+#### Scenario: Rejected discussion leaves the bell and the digest
+- **GIVEN** user A has an unread, unsent notification for discussion D
+- **WHEN** a moderator rejects D
+- **THEN** A's notification groups and unread summary no longer include it
+- **AND** the next digest does not send it
+
 ### Requirement: Hourly notification batch task
 
 The system SHALL run two hourly digest tasks, one per kind:

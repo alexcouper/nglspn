@@ -363,7 +363,7 @@ class TestPublishProject:
     ) -> None:
         project = _ready_draft(owner=user, title="Shiny App")
 
-        with patch("api.tasks.email.send_new_project_notification"):
+        with patch("api.tasks.email.send_moderation_notification"):
             response = client.post(
                 f"/api/my/projects/{project.id}/publish",
                 **auth_headers,
@@ -676,7 +676,7 @@ class TestPublishDoesNotEnterCompetitions:
         competition = _open_competition()
         project = _ready_draft(owner=user)
 
-        with patch("api.tasks.email.send_new_project_notification"):
+        with patch("api.tasks.email.send_moderation_notification"):
             response = client.post(
                 f"/api/my/projects/{project.id}/publish", **auth_headers
             )
@@ -706,7 +706,7 @@ class TestPublishDoesNotEnterCompetitions:
             full_edit=True,
         )
 
-        with patch("api.tasks.email.send_new_project_notification"):
+        with patch("api.tasks.email.send_moderation_notification"):
             response = client.post(
                 f"/api/my/projects/{project.id}/publish", **auth_headers
             )

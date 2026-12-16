@@ -123,6 +123,17 @@ deliberate act. Promotion SHALL never happen automatically.
 - **WHEN** an administrator retires it
 - **THEN** it no longer renders in the feed
 
+#### Scenario: A hidden thread cannot be promoted
+- **GIVEN** a discussion thread that is `pending` or `rejected`
+- **WHEN** an administrator tries to promote it
+- **THEN** no feed event is appended
+
+#### Scenario: A promoted thread follows its moderation
+- **GIVEN** a promoted discussion entry in the feed
+- **WHEN** a moderator rejects the thread
+- **THEN** the entry no longer renders
+- **AND** it renders again if the thread is accepted
+
 ### Requirement: Append-only ordering and pagination
 
 The feed SHALL be ordered strictly by descending `occurred_at`. An entry's

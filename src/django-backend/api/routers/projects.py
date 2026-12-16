@@ -3,7 +3,7 @@ from typing import Any
 from django.http import HttpRequest
 from ninja import Query, Router
 
-from api.routers._helpers import get_optional_user
+from api.routers._helpers import can_view_hidden_project, get_optional_user
 from api.schemas.errors import Error
 from api.schemas.project import (
     CategoryResponse,
@@ -182,10 +182,7 @@ def get_project(
 
     if project.status == ProjectStatus.APPROVED:
         return project
-
-    if user and user.is_superuser:
-        return project
-    if REPO.project.user_can_edit(project.id, user_id):
+    if can_view_hidden_project(project, user):
         return project
 
     return 404, {"detail": "Project not found"}

@@ -26,7 +26,7 @@ def list_discussions(
     request: HttpRequest,
     project_id: str,
 ) -> QuerySet[Discussion]:
-    return REPO.discussions.list_for_project(project_id)
+    return REPO.discussions.list_for_project(project_id, request.auth.id)
 
 
 @router.post(
@@ -96,7 +96,8 @@ def update_discussion(
         return 404, {"detail": "Discussion not found"}
     except NotDiscussionAuthorError:
         return 403, {"detail": "You can only edit your own discussions"}
-    return 200, discussion
+    # Re-read with the replies this viewer may see.
+    return 200, REPO.discussions.get_for_viewer(discussion.id, request.auth.id)
 
 
 @router.delete(

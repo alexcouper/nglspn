@@ -3,15 +3,21 @@ from django.contrib.admin.sites import AdminSite
 
 from apps.articles.admin import ArticleAdmin
 from apps.articles.models import Article, ArticleGlobalVisibility
+from apps.moderation.models import ModerationItem, ModerationStatus
 from tests.factories import (
     ArticleFactory,
     PendingArticleFactory,
     PublishedArticleFactory,
+    make_moderator,
 )
 
 
 class FakeRequest:
-    """The actions only reach the request through message_user, which is stubbed."""
+    """The actions read only `user`, the moderator the decision is recorded
+    against; message_user is stubbed."""
+
+    def __init__(self) -> None:
+        self.user = make_moderator()
 
 
 def article_admin() -> ArticleAdmin:
@@ -22,6 +28,12 @@ def article_admin() -> ArticleAdmin:
 
 def selection(*articles) -> "Article":
     return Article.objects.filter(pk__in=[a.pk for a in articles])
+
+
+def assert_decided(article, status, *, by) -> None:
+    item = ModerationItem.objects.get(article=article)
+    assert item.status == status
+    assert item.resolved_by == by
 
 
 @pytest.mark.django_db
@@ -82,6 +94,22 @@ class TestVisibilityActions:
         article.refresh_from_db()
         assert article.approved_at == first_approval
 
+    def test_approving_records_the_decision_against_the_admin(self):
+        article = PendingArticleFactory()
+        request = FakeRequest()
+
+        article_admin().approve_articles(request, selection(article))
+
+        assert_decided(article, ModerationStatus.ACCEPTED, by=request.user)
+
+    def test_demoting_records_the_decision_against_the_admin(self):
+        article = PublishedArticleFactory()
+        request = FakeRequest()
+
+        article_admin().demote_articles(request, selection(article))
+
+        assert_decided(article, ModerationStatus.REJECTED, by=request.user)
+
     def test_visibility_cannot_be_typed_into_the_form(self):
         """A form save bypasses the handler, so the field is read-only."""
         readonly = article_admin().get_readonly_fields(FakeRequest())
@@ -103,3 +131,4 @@ class TestApprovingADraft:
         article.refresh_from_db()
         assert article.is_globally_visible is False
         assert article.approved_at is None
+        assert not ModerationItem.objects.filter(article=article).exists()

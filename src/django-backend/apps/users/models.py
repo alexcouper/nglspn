@@ -8,6 +8,7 @@ from django.contrib.auth.models import (
     PermissionsMixin,
 )
 from django.db import models
+from django.utils.functional import cached_property
 
 from apps.projects.models import UploadStatus
 
@@ -24,6 +25,15 @@ class ArticleEmailFrequency(models.TextChoices):
     DAILY = "daily", "At most every day"
     WEEKLY = "weekly", "At most every week"
     NEVER = "never", "Never"
+
+
+MODERATORS_GROUP = "moderators"
+
+
+class TrustLevel(models.TextChoices):
+    DISTRUSTED = "distrusted", "Distrusted"
+    ASSUMED = "assumed", "Assumed"
+    TRUSTED = "trusted", "Trusted"
 
 
 class UserManager(BaseUserManager["User"]):
@@ -51,6 +61,7 @@ class UserManager(BaseUserManager["User"]):
         extra_fields.setdefault("is_staff", True)
         extra_fields.setdefault("is_superuser", True)
         extra_fields.setdefault("is_verified", True)
+        extra_fields.setdefault("trust_level", TrustLevel.TRUSTED)
 
         if extra_fields.get("is_staff") is not True:
             msg = "Superuser must have is_staff=True."
@@ -80,7 +91,11 @@ class User(AbstractBaseUser, PermissionsMixin):
     is_staff = models.BooleanField(default=False)
     is_system_user = models.BooleanField(default=False)
     opt_in_to_external_promotions = models.BooleanField(default=True)
-    article_trust = models.BooleanField(default=True)
+    trust_level = models.CharField(
+        max_length=20,
+        choices=TrustLevel.choices,
+        default=TrustLevel.ASSUMED,
+    )
     discussion_email_frequency = models.CharField(
         max_length=20,
         choices=DiscussionEmailFrequency.choices,
@@ -118,6 +133,18 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def __str__(self) -> str:
         return self.email
+
+    @cached_property
+    def group_names(self) -> list[str]:
+        # Iterates `groups.all()` so a `prefetch_related("groups")` is honoured,
+        # and caches so `/me` answers `groups` and `is_moderator` in one query.
+        return [group.name for group in self.groups.all()]
+
+    @property
+    def is_moderator(self) -> bool:
+        if not self.is_active:
+            return False
+        return self.is_superuser or MODERATORS_GROUP in self.group_names
 
     @property
     def avatar_url(self) -> str | None:

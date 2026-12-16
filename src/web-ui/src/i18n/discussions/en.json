@@ -5,6 +5,12 @@
     "edited": "(edited)",
     "reply": "Reply",
     "editDiscussionTitle": "Edit discussion",
+    "moderation": {
+      "pending": "Waiting for review",
+      "pendingHint": "Only you can see this until a moderator has looked at it.",
+      "rejected": "Not shown",
+      "rejectedHint": "A moderator has hidden this. Only you can see it."
+    },
     "relative": {
       "justNow": "just now",
       "minutes": "{count}m",

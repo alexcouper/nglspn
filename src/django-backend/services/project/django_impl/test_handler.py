@@ -1,8 +1,15 @@
+from datetime import timedelta
 from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
+from django.utils import timezone
 
+from apps.moderation.models import (
+    ModerationItem,
+    ModerationReason,
+    ModerationStatus,
+)
 from apps.projects.models import (
     CompetitionEntry,
     CompetitionStatus,
@@ -31,6 +38,16 @@ from tests.factories import (
 )
 
 handler = DjangoProjectHandler()
+
+
+def _assert_queued_for_review(project):
+    item = ModerationItem.objects.get(project=project, status=ModerationStatus.OPEN)
+    assert item.reason == ModerationReason.PROJECT_REVIEW
+    assert item.author_id == project.creator_id
+
+
+def _assert_not_queued(project):
+    assert not ModerationItem.objects.filter(project=project).exists()
 
 
 def _ready_draft(**kwargs):
@@ -181,7 +198,7 @@ class TestCreate:
 
         assert tag in project.tags.all()
 
-    def test_create_does_not_enqueue_admin_notification(self):
+    def test_create_does_not_queue_the_project_for_review(self):
         user = UserFactory()
         data = CreateProjectInput(
             owner_id=user.id,
@@ -189,10 +206,9 @@ class TestCreate:
             title="Quiet Create",
         )
 
-        with patch("api.tasks.email.send_new_project_notification") as mock_task:
-            handler.create(data)
+        project = handler.create(data)
 
-        mock_task.enqueue.assert_not_called()
+        _assert_not_queued(project)
 
     def test_create_leaves_submission_month_and_slug_blank(self):
         user = UserFactory()
@@ -247,6 +263,27 @@ class TestUpdate:
         with pytest.raises(ProjectNotFoundError):
             handler.update(project.id, other_user.id, data)
 
+    def test_updating_a_rejected_project_queues_it_for_review_again(self):
+        user = UserFactory()
+        project = ProjectFactory(owner=user, status=ProjectStatus.REJECTED)
+
+        updated = handler.update(
+            project.id, user.id, UpdateProjectInput(website_url="https://x.is")
+        )
+
+        assert updated.status == ProjectStatus.PENDING
+        _assert_queued_for_review(updated)
+
+    def test_updating_an_approved_project_does_not_queue_it(self):
+        user = UserFactory()
+        project = ProjectFactory(owner=user, status=ProjectStatus.APPROVED)
+
+        handler.update(
+            project.id, user.id, UpdateProjectInput(website_url="https://x.is")
+        )
+
+        _assert_not_queued(project)
+
 
 @pytest.mark.django_db
 class TestDelete:
@@ -281,6 +318,100 @@ class TestResubmit:
         assert result.status == ProjectStatus.PENDING
         assert result.rejection_reason is None
 
+    def test_resubmitting_queues_the_project_for_review(self):
+        user = UserFactory()
+        project = ProjectFactory(owner=user, status=ProjectStatus.REJECTED)
+
+        result = handler.resubmit(project.id, user.id)
+
+        _assert_queued_for_review(result)
+
+
+@pytest.mark.django_db
+class TestApprove:
+    def test_approving_a_pending_project_stamps_approver_and_time(self):
+        moderator = UserFactory()
+        project = ProjectFactory(status=ProjectStatus.PENDING)
+
+        result = handler.approve(project.id, moderator.id)
+
+        assert result.status == ProjectStatus.APPROVED
+        assert result.approved_by_id == moderator.id
+        assert result.approved_at is not None
+
+    def test_first_approval_emails_the_owners(self, django_capture_on_commit_callbacks):
+        project = ProjectFactory(status=ProjectStatus.PENDING)
+
+        with (
+            patch("api.tasks.email.send_project_approved_email") as email_task,
+            django_capture_on_commit_callbacks(execute=True),
+        ):
+            handler.approve(project.id, UserFactory().id)
+
+        email_task.enqueue.assert_called_once_with(str(project.id))
+
+    def test_approving_again_after_a_rejection_sends_no_second_email(
+        self, django_capture_on_commit_callbacks
+    ):
+        first_approved_at = timezone.now() - timedelta(days=3)
+        project = ProjectFactory(
+            status=ProjectStatus.REJECTED, approved_at=first_approved_at
+        )
+
+        with (
+            patch("api.tasks.email.send_project_approved_email") as email_task,
+            django_capture_on_commit_callbacks(execute=True),
+        ):
+            result = handler.approve(project.id, UserFactory().id)
+
+        email_task.enqueue.assert_not_called()
+        assert result.approved_at == first_approved_at
+
+    def test_approving_clears_an_old_rejection_reason(self):
+        project = ProjectFactory(status=ProjectStatus.REJECTED, rejection_reason="Spam")
+
+        result = handler.approve(project.id, UserFactory().id)
+
+        assert result.rejection_reason is None
+
+    @pytest.mark.parametrize(
+        "status", [ProjectStatus.DRAFT, ProjectStatus.APPROVED, ProjectStatus.ICE_BOX]
+    )
+    def test_only_pending_or_rejected_projects_can_be_approved(self, status):
+        project = ProjectFactory(status=status)
+
+        with pytest.raises(InvalidProjectStateError):
+            handler.approve(project.id, UserFactory().id)
+
+
+@pytest.mark.django_db
+class TestReject:
+    @pytest.mark.parametrize("status", [ProjectStatus.PENDING, ProjectStatus.APPROVED])
+    def test_rejecting_records_the_reason(self, status):
+        project = ProjectFactory(status=status)
+
+        result = handler.reject(project.id, "Not a real project")
+
+        assert result.status == ProjectStatus.REJECTED
+        assert result.rejection_reason == "Not a real project"
+
+    def test_rejecting_an_approved_project_keeps_its_approval_time(self):
+        approved_at = timezone.now() - timedelta(days=3)
+        project = ProjectFactory(status=ProjectStatus.APPROVED, approved_at=approved_at)
+
+        result = handler.reject(project.id, "")
+
+        assert result.approved_at == approved_at
+
+    @pytest.mark.parametrize(
+        "status", [ProjectStatus.DRAFT, ProjectStatus.REJECTED, ProjectStatus.ICE_BOX]
+    )
+    def test_only_pending_or_approved_projects_can_be_rejected(self, status):
+        project = ProjectFactory(status=status)
+
+        with pytest.raises(InvalidProjectStateError):
+            handler.reject(project.id, "")
+
 
 @pytest.mark.django_db
 class TestPublish:
@@ -288,14 +419,13 @@ class TestPublish:
         user = UserFactory()
         project = _ready_draft(owner=user, title="Ready App")
 
-        with patch("api.tasks.email.send_new_project_notification") as mock_task:
-            result = handler.publish(project.id, user.id)
+        result = handler.publish(project.id, user.id)
 
         assert result.status == ProjectStatus.PENDING
         assert result.slug == "ready-app"
         assert result.published_at is not None
         assert result.submission_month != ""
-        mock_task.enqueue.assert_called_once_with(str(result.id))
+        _assert_queued_for_review(result)
 
     def test_publish_enters_no_competition(self):
         """Publishing used to add the project to the open round as a side
@@ -306,7 +436,7 @@ class TestPublish:
         )
         project = _ready_draft(owner=user)
 
-        with patch("api.tasks.email.send_new_project_notification"):
+        with patch("api.tasks.email.send_moderation_notification"):
             handler.publish(project.id, user.id)
 
         assert project not in competition.projects.all()
@@ -316,7 +446,7 @@ class TestPublish:
         user = UserFactory()
         project = _ready_draft(owner=user)
 
-        with patch("api.tasks.email.send_new_project_notification"):
+        with patch("api.tasks.email.send_moderation_notification"):
             result = handler.publish(project.id, user.id)
 
         assert result.status == ProjectStatus.PENDING
@@ -341,7 +471,7 @@ class TestPublish:
         project.save(update_fields=["status"])
         ImageFactory(project=project, is_main=True, upload_status="uploaded")
 
-        with patch("api.tasks.email.send_new_project_notification"):
+        with patch("api.tasks.email.send_moderation_notification"):
             result = handler.publish(project.id, user.id)
 
         assert result.status == ProjectStatus.PENDING
@@ -351,16 +481,13 @@ class TestPublish:
         user = UserFactory()
         project = _ready_draft(owner=user, title="")
 
-        with (
-            patch("api.tasks.email.send_new_project_notification") as mock_task,
-            pytest.raises(PublishPreconditionsError) as exc,
-        ):
+        with pytest.raises(PublishPreconditionsError) as exc:
             handler.publish(project.id, user.id)
 
         assert "title" in exc.value.missing
         project.refresh_from_db()
         assert project.status == ProjectStatus.DRAFT
-        mock_task.enqueue.assert_not_called()
+        _assert_not_queued(project)
 
     def test_publish_missing_description_raises(self):
         user = UserFactory()
@@ -456,7 +583,7 @@ class TestPublish:
         )
         project = _ready_draft(owner=user, title="Duplicate")
 
-        with patch("api.tasks.email.send_new_project_notification"):
+        with patch("api.tasks.email.send_moderation_notification"):
             result = handler.publish(project.id, user.id)
 
         assert result.slug == "duplicate-2"

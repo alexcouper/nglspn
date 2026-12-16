@@ -92,6 +92,8 @@ class Project(models.Model):
     is_house_project = models.BooleanField(default=False)
     approved_at = models.DateTimeField(blank=True, null=True)
     published_at = models.DateTimeField(blank=True, null=True)
+    # See Article.content_edited_at.
+    content_edited_at = models.DateTimeField(default=timezone.now)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

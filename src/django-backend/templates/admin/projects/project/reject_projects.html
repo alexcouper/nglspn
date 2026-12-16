@@ -1,0 +1,28 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<h1>Reject projects</h1>
+
+<p>Reject these {{ projects|length }} project{{ projects|length|pluralize }}?</p>
+<ul>
+    {% for project in projects %}
+    <li>{{ project.title }} ({{ project.get_status_display }})</li>
+    {% endfor %}
+</ul>
+
+<form method="post">
+    {% csrf_token %}
+    {% for project in projects %}
+    <input type="hidden" name="{{ action_checkbox_name }}" value="{{ project.pk }}" />
+    {% endfor %}
+    <input type="hidden" name="action" value="reject_projects" />
+    <p>
+        <label for="id_rejection_reason">Reason, shown to the project's owners:</label><br />
+        <textarea name="rejection_reason" id="id_rejection_reason" rows="4" cols="60"></textarea>
+    </p>
+    <p>
+        <input type="submit" name="apply" value="Reject" class="default" />
+        <a href="{% url 'admin:projects_project_changelist' %}" class="button cancel-link">Cancel</a>
+    </p>
+</form>
+{% endblock %}

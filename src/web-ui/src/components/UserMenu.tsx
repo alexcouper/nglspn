@@ -77,6 +77,15 @@ export function UserMenu() {
               >
                 {t("settings")}
               </Link>
+              {user.is_moderator && (
+                <Link
+                  href="/moderation"
+                  className="block px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors"
+                  onClick={() => setIsOpen(false)}
+                >
+                  {t("moderation")}
+                </Link>
+              )}
               <div className="border-t border-border my-1" />
             </>
           )}

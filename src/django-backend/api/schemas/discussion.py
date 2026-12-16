@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+from typing import Literal
 from uuid import UUID
 
 from ninja import Schema
@@ -33,12 +34,18 @@ def _resolve_is_edited(obj: object) -> bool:
     return updated_at > created_at + timedelta(seconds=1)
 
 
+ModerationState = Literal["visible", "pending", "rejected"]
+
+
 class ReplyResponse(Schema):
     id: UUID
     body: str
     created_at: datetime
     author: DiscussionAuthor | None
     is_edited: bool
+    # Anything but "visible" reaches its author only: nobody else is sent
+    # a hidden discussion at all.
+    moderation_state: ModerationState
 
     resolve_author = staticmethod(_resolve_author)
     resolve_is_edited = staticmethod(_resolve_is_edited)
@@ -50,6 +57,7 @@ class DiscussionResponse(Schema):
     created_at: datetime
     author: DiscussionAuthor | None
     is_edited: bool
+    moderation_state: ModerationState
     replies: list[ReplyResponse] = []
 
     resolve_author = staticmethod(_resolve_author)
@@ -57,4 +65,6 @@ class DiscussionResponse(Schema):
 
     @staticmethod
     def resolve_replies(obj: object) -> list:
-        return list(obj.replies.all().order_by("created_at"))
+        # Sorted here, not in SQL: an `order_by` would bypass the prefetch
+        # that filters the replies to what the viewer may read.
+        return sorted(obj.replies.all(), key=lambda reply: reply.created_at)

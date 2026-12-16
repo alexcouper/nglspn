@@ -16,6 +16,7 @@ from apps.articles.models import (
 from apps.articles.slugs import assign_unique_article_slug
 from apps.follows.models import PERSONAL_CHANNEL_NAME, Channel
 from apps.projects.models import Image
+from apps.users.models import TrustLevel
 from services.articles import crop
 from services.articles.django_impl.query import article_detail_queryset
 from services.articles.exceptions import (
@@ -44,6 +45,14 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+# What a reader sees of an article. A change to any of them is an edit that
+# moderation's "edited since review" should surface; a channel move or a date
+# change is not.
+_CONTENT_FIELDS = frozenset(
+    {"title", "body", "summary", "listing_image", "listing_crop"}
+)
+
+
 def _is_backdated(approved_at: datetime | None) -> bool:
     """True when an article became visible more than 60s ago.
 
@@ -70,15 +79,21 @@ def _enqueue_fan_out(article: Article) -> None:
     create_article_notifications.enqueue(str(article.id))
 
 
+def _submit_for_review(article: Article) -> None:
+    from services import HANDLERS  # noqa: PLC0415
+
+    HANDLERS.moderation.submit_article(article)
+
+
 def _resolve_visibility_on_publish(article: Article) -> str:
     if article.source == ArticleSource.EXTERNAL:
         # Phase 6 governance: external articles route via feed approval state,
-        # not the author's trust flag (the author may not even be a User).
+        # not the author's trust level (the author may not even be a User).
         # Until Phase 6 lands, this branch is unreachable from the API path.
         return ArticleGlobalVisibility.PENDING
-    if article.author and article.author.article_trust:
-        return ArticleGlobalVisibility.AUTO
-    return ArticleGlobalVisibility.PENDING
+    if article.author is None or article.author.trust_level == TrustLevel.DISTRUSTED:
+        return ArticleGlobalVisibility.PENDING
+    return ArticleGlobalVisibility.AUTO
 
 
 class DjangoArticleHandler(ArticleHandlerInterface):
@@ -158,6 +173,9 @@ class DjangoArticleHandler(ArticleHandlerInterface):
             article.published_at = published_at
             update_fields.append("published_at")
 
+        if _CONTENT_FIELDS.intersection(update_fields):
+            article.content_edited_at = timezone.now()
+            update_fields.append("content_edited_at")
         if update_fields:
             article.save(update_fields=update_fields)
         return article
@@ -170,6 +188,13 @@ class DjangoArticleHandler(ArticleHandlerInterface):
     ) -> Article:
         article = self._get_article(article_id)
 
+        # Publishing again would recompute `global_visibility` from the
+        # author's trust level, so an author could undo a moderator's demotion.
+        # Visibility after the first publish belongs to moderation; a date
+        # change goes through `update_article`.
+        if article.state == ArticleState.PUBLISHED:
+            return article
+
         if not article.title or not article.body:
             raise ArticleNotPublishableError
 
@@ -181,6 +206,7 @@ class DjangoArticleHandler(ArticleHandlerInterface):
                 "published_at",
                 "global_visibility",
                 "approved_at",
+                "content_edited_at",
             ]
             if article.is_author_owned and article.channel_id is None:
                 # The person's one channel, made on their first publish. Its
@@ -190,6 +216,8 @@ class DjangoArticleHandler(ArticleHandlerInterface):
                 update_fields.append("channel")
             article.state = ArticleState.PUBLISHED
             article.published_at = effective_published_at
+            # Readers first see the content now, whatever date it claims.
+            article.content_edited_at = timezone.now()
             article.global_visibility = _resolve_visibility_on_publish(article)
             # A publish that is visible immediately is its own approval, and it
             # takes the publish time rather than `now` so a backdated import
@@ -200,6 +228,7 @@ class DjangoArticleHandler(ArticleHandlerInterface):
             article.save(update_fields=update_fields)
             if article.slug is None:
                 assign_unique_article_slug(article)
+            _submit_for_review(article)
             if article.is_globally_visible and not _is_backdated(article.approved_at):
                 # Fan-out is ~2N queries on a house-channel publish, so it goes
                 # to the worker rather than the request. Enqueued *inside* the

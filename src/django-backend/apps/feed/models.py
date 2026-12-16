@@ -5,6 +5,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.articles.models import globally_visible_q
+from apps.discussions.models import live_q
 from apps.projects.models import ProjectStatus
 
 
@@ -37,6 +38,9 @@ class FeedEventQuerySet(models.QuerySet["FeedEvent"]):
         that 404s for everyone but its owner — the rest of the site treats
         anything but APPROVED as invisible.
 
+        A promoted discussion likewise follows its moderation state: a thread
+        rejected after promotion drops out, and returns if accepted again.
+
         An article carries a second gate of its own: an admin can hold it for
         review or demote it after the fact, and the entry has to follow. Filtered
         here rather than maintained on the FeedEvent row, because both directions
@@ -54,7 +58,8 @@ class FeedEventQuerySet(models.QuerySet["FeedEvent"]):
             Q(project__isnull=True) | Q(project__status=approved),
             Q(article__isnull=True)
             | (article_container_shown & globally_visible_q("article__")),
-            Q(discussion__isnull=True) | Q(discussion__project__status=approved),
+            Q(discussion__isnull=True)
+            | (Q(discussion__project__status=approved) & live_q("discussion__")),
         )
 
     def with_sources(self) -> "FeedEventQuerySet":

@@ -154,6 +154,9 @@ export function Navigation() {
                   <>
                     <Link href={`/users/${user?.id}`} className={mobileLinkClass(`/users/${user?.id}`)} onClick={closeMenu}>{t("profile")}</Link>
                     <Link href="/profile/settings" className={mobileLinkClass("/profile/settings")} onClick={closeMenu}>{t("settings")}</Link>
+                    {user?.is_moderator && (
+                      <Link href="/moderation" className={mobileLinkClass("/moderation")} onClick={closeMenu}>{t("moderation")}</Link>
+                    )}
                   </>
                 )}
                 <div className="border-t border-slate-100 my-3" />

@@ -105,9 +105,25 @@ def _moderation_email_content(item: ModerationItem) -> dict[str, object]:
             else "Article held for review"
         )
     else:
-        content["subject_title"] = "Discussion"
-        content["heading"] = "New discussion to review"
+        discussion = item.discussion
+        content["subject_title"] = (
+            f"{discussion.project.title}: {_first_words(discussion.body)}"
+        )
+        content["heading"] = (
+            "New discussion to review"
+            if item.reason == ModerationReason.NEW_CONTENT
+            else "Discussion held for review"
+        )
     return content
+
+
+_TITLE_WORDS = 8
+
+
+def _first_words(text: str) -> str:
+    words = text.split()
+    head = " ".join(words[:_TITLE_WORDS])
+    return f"{head}…" if len(words) > _TITLE_WORDS else head
 
 
 def build_digest_groups(notifications: Sequence[Notification]) -> list[dict]:

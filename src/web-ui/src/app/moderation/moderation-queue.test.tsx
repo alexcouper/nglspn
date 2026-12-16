@@ -38,6 +38,27 @@ function pageOf(...rows: ModerationRow[]): ModerationQueuePage {
   return { rows, total: rows.length, page: 1, per_page: 20, pages: 1 };
 }
 
+function heldDiscussion(overrides: Partial<ModerationRow> = {}): ModerationRow {
+  const body = `${"word ".repeat(80)}and the last word`;
+  return makeModerationRow({
+    type: "discussion",
+    id: "d-1",
+    title: "word word word…",
+    excerpt: "word word word…",
+    body,
+    link: "/projects/p/?comment=d-1#discussions",
+    state: "pending",
+    is_live: false,
+    item: {
+      id: "item-d",
+      reason: "distrusted_author",
+      status: "open",
+      created_at: "2026-12-01T10:00:00Z",
+    },
+    ...overrides,
+  });
+}
+
 function accepted(row: ModerationRow): ModerationRow {
   return {
     ...row,
@@ -179,6 +200,43 @@ describe("ModerationQueue", () => {
     expect(acceptCall).toHaveBeenCalledWith("article", row.id);
     expect(rowTitles(container)).toEqual(["Other post"]);
     expectToast("Accepted “Fine post”");
+  });
+
+  it("shows a held discussion's whole text and no link to its thread", async () => {
+    listQueue.mockResolvedValue(pageOf(heldDiscussion({ title: "Held talk" })));
+
+    const container = await mountQueue();
+
+    const row = rowTitled(container, "Held talk");
+    expect(row.textContent).toContain("and the last word");
+    expect(row.querySelector("a")).toBeNull();
+  });
+
+  it("accepts a held discussion", async () => {
+    const row = heldDiscussion({ title: "Held talk" });
+    listQueue.mockResolvedValue(pageOf(row));
+    acceptCall.mockResolvedValue(accepted({ ...row, state: "visible" }));
+    const container = await mountQueue();
+
+    await click(buttonNamed(rowTitled(container, "Held talk"), "Accept"));
+
+    expect(acceptCall).toHaveBeenCalledWith("discussion", "d-1");
+    expect(rowTitles(container)).toEqual([]);
+    expectToast("Accepted “Held talk”");
+  });
+
+  it("rejects a discussion", async () => {
+    const row = heldDiscussion({ title: "Spam talk" });
+    listQueue.mockResolvedValue(pageOf(row));
+    rejectCall.mockResolvedValue(rejectedWithDistrust(row));
+    const container = await mountQueue();
+
+    await rejectWithDistrust(container, "Spam talk", "Spam");
+
+    expect(rejectCall).toHaveBeenCalledWith("discussion", "d-1", {
+      note: "Spam",
+      distrust_author: true,
+    });
   });
 
   it("rejects with a note and distrusts the author in one go", async () => {

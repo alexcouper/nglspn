@@ -400,6 +400,35 @@ describe("ModerationContent rows", () => {
     expect(links("Live")).toBe("/users/u-1/articles/live");
   });
 
+  it("links a live discussion to its thread and a hidden one nowhere", async () => {
+    listContent.mockResolvedValue(
+      pageOf(
+        makeModerationRow({
+          type: "discussion",
+          title: "Live talk",
+          link: "/projects/p?comment=d-1#discussions",
+          is_live: true,
+        }),
+        makeModerationRow({
+          type: "discussion",
+          title: "Rejected talk",
+          body: "Rejected talk, in full",
+          state: "rejected",
+          is_live: false,
+        }),
+      ),
+    );
+
+    const container = await mountContent();
+
+    expect(
+      rowTitled(container, "Live talk").querySelector("a")!.getAttribute("href"),
+    ).toBe("/projects/p?comment=d-1#discussions");
+    const hidden = rowTitled(container, "Rejected talk");
+    expect(hidden.querySelector("a")).toBeNull();
+    expect(hidden.textContent).toContain("Rejected talk, in full");
+  });
+
   it("shows a discussion's whole text on request", async () => {
     const whole = `${"word ".repeat(80)}and the last word`;
     listContent.mockResolvedValue(

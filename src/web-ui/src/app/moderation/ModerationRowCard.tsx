@@ -10,6 +10,7 @@ import { RejectDialog } from "./RejectDialog";
 import {
   acceptIsNoOp,
   isEditedSinceReview,
+  opensOnFullText,
   rejectIsNoOp,
   viewHref,
 } from "./row-rules";
@@ -59,7 +60,7 @@ export function ModerationRowCard({
   const [rejecting, setRejecting] = useState(false);
   const [authorOpen, setAuthorOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [fullTextOpen, setFullTextOpen] = useState(false);
+  const [fullTextOpen, setFullTextOpen] = useState(() => opensOnFullText(row));
 
   const run = async (work: () => Promise<unknown>) => {
     setBusy(true);
@@ -100,7 +101,7 @@ export function ModerationRowCard({
         <h3 className="text-base font-medium text-foreground break-words">
           {row.title}
         </h3>
-        {fullTextOpen && row.body ? (
+        {fullTextOpen && row.body && row.body.trim() !== row.title ? (
           <p className="text-sm text-foreground mt-1 break-words whitespace-pre-wrap">
             {row.body}
           </p>
@@ -201,14 +202,16 @@ export function ModerationRowCard({
             {historyOpen ? t("hideHistory") : t("showHistory")}
           </button>
         )}
-        <Link
-          href={href}
-          className="btn-ghost !px-3 !py-1.5 ml-auto"
-          target="_blank"
-          rel="noopener"
-        >
-          {href === row.link ? t("view") : t("preview")}
-        </Link>
+        {href && (
+          <Link
+            href={href}
+            className="btn-ghost !px-3 !py-1.5 ml-auto"
+            target="_blank"
+            rel="noopener"
+          >
+            {href === row.link ? t("view") : t("preview")}
+          </Link>
+        )}
       </div>
 
       {withHistory && historyOpen && (

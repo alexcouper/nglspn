@@ -11,6 +11,7 @@ from django.shortcuts import render
 from django.urls import path, reverse
 from django.utils import timezone
 
+from apps.discussions.models import live_q
 from services.email.django_impl import render_email
 from services.email.django_impl.article_digest import (
     LAYOUTS,
@@ -100,6 +101,8 @@ class NotificationAdmin(admin.ModelAdmin):
     def preview_digest_list_view(self, request: HttpRequest) -> HttpResponse:
         discussion_unsent = (
             Notification.objects.filter(email_sent=False, discussion__isnull=False)
+            # What the digest would send: hidden discussions are held back.
+            .filter(live_q("discussion__"))
             .select_related(
                 "recipient",
                 "discussion",
@@ -197,6 +200,7 @@ class NotificationAdmin(admin.ModelAdmin):
                     email_sent=False,
                     discussion__isnull=False,
                 )
+                .filter(live_q("discussion__"))
                 .select_related(
                     "recipient",
                     "discussion",

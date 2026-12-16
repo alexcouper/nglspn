@@ -13,14 +13,11 @@ from apps.articles.models import (
     ArticleSource,
     ArticleState,
 )
-from apps.discussions.models import Discussion
+from apps.discussions.models import Discussion, DiscussionModerationState
 from apps.moderation.models import ModerationItem, ModerationReason, ModerationStatus
 from apps.projects.models import Project, ProjectStatus
 from apps.users.models import TrustLevel, User
-from services.moderation.exceptions import (
-    NotModeratableError,
-    UnsupportedSubjectError,
-)
+from services.moderation.exceptions import NotModeratableError
 from services.moderation.handler_interface import ModerationHandlerInterface
 
 from .query import subject_lookup
@@ -42,16 +39,28 @@ _ARTICLE_ACCEPT_FROM = {
 }
 _PROJECT_ACCEPT_FROM = {ProjectStatus.PENDING, ProjectStatus.REJECTED}
 _PROJECT_REJECT_FROM = {ProjectStatus.PENDING, ProjectStatus.APPROVED}
+_DISCUSSION_ACCEPT_FROM = {
+    DiscussionModerationState.PENDING,
+    DiscussionModerationState.REJECTED,
+}
+_DISCUSSION_REJECT_FROM = {
+    DiscussionModerationState.VISIBLE,
+    DiscussionModerationState.PENDING,
+}
+
+
+def _trust_reason(author: User | None) -> str | None:
+    if author is None or author.trust_level == TrustLevel.DISTRUSTED:
+        return ModerationReason.DISTRUSTED_AUTHOR
+    if author.trust_level == TrustLevel.ASSUMED:
+        return ModerationReason.NEW_CONTENT
+    return None
 
 
 def _article_reason(article: Article) -> str | None:
     if article.source == ArticleSource.EXTERNAL:
         return ModerationReason.EXTERNAL_SOURCE
-    if article.author is None or article.author.trust_level == TrustLevel.DISTRUSTED:
-        return ModerationReason.DISTRUSTED_AUTHOR
-    if article.author.trust_level == TrustLevel.ASSUMED:
-        return ModerationReason.NEW_CONTENT
-    return None
+    return _trust_reason(article.author)
 
 
 def _author_id(subject: Subject) -> UUID | None:
@@ -72,12 +81,9 @@ def _enqueue_notification_after_commit(item_id: UUID) -> None:
     transaction.on_commit(enqueue)
 
 
-def _locked(subject: Subject) -> Article | Project:
+def _locked(subject: Subject) -> Subject:
     """A fresh copy of the subject, locked for the length of the decision so
     two moderators deciding at once are serialised."""
-    if isinstance(subject, Discussion):
-        msg = "Discussions cannot be moderated yet"
-        raise UnsupportedSubjectError(msg)
     locked = type(subject).objects.select_for_update().get(pk=subject.pk)
     if isinstance(locked, Article) and locked.state != ArticleState.PUBLISHED:
         msg = "Only a published article can be moderated"
@@ -86,6 +92,34 @@ def _locked(subject: Subject) -> Article | Project:
         msg = "A draft project cannot be moderated"
         raise NotModeratableError(msg)
     return locked
+
+
+def _set_discussion_state(discussion: Discussion, state: str) -> None:
+    discussion.moderation_state = state
+    # Not `updated_at`: it is what marks a discussion as edited for readers.
+    Discussion.objects.filter(pk=discussion.pk).update(moderation_state=state)
+
+
+def _accept_discussion(discussion: Discussion) -> None:
+    """Make it visible and release whatever notifications it held: its own,
+    and, for a thread, its replies' (a reply in a hidden thread waits for the
+    thread). The task sends each discussion's notifications at most once, so
+    accepting again after a reject sends nothing."""
+    from services.discussions.django_impl.handler import (  # noqa: PLC0415
+        enqueue_notifications_after_commit,
+    )
+
+    if discussion.moderation_state in _DISCUSSION_ACCEPT_FROM:
+        _set_discussion_state(discussion, DiscussionModerationState.VISIBLE)
+    held = [discussion.id] if discussion.notified_at is None else []
+    if discussion.parent_id is None:
+        held += Discussion.objects.filter(
+            parent=discussion,
+            moderation_state=DiscussionModerationState.VISIBLE,
+            notified_at__isnull=True,
+        ).values_list("id", flat=True)
+    for discussion_id in held:
+        enqueue_notifications_after_commit(discussion_id)
 
 
 class DjangoModerationHandler(ModerationHandlerInterface):
@@ -97,6 +131,12 @@ class DjangoModerationHandler(ModerationHandlerInterface):
 
     def submit_project(self, project: Project) -> ModerationItem:
         return self._open(project, ModerationReason.PROJECT_REVIEW)
+
+    def submit_discussion(self, discussion: Discussion) -> ModerationItem | None:
+        reason = _trust_reason(discussion.author)
+        if reason is None:
+            return None
+        return self._open(discussion, reason)
 
     def accept(self, subject: Subject, moderator: User) -> ModerationItem:
         # Local import: the registry in `services` builds this handler.
@@ -112,6 +152,8 @@ class DjangoModerationHandler(ModerationHandlerInterface):
                     HANDLERS.articles.set_global_visibility(
                         locked.id, ArticleGlobalVisibility.APPROVED
                     )
+            elif isinstance(locked, Discussion):
+                _accept_discussion(locked)
             elif locked.status in _PROJECT_ACCEPT_FROM:
                 HANDLERS.project.approve(locked.id, moderator.id)
             return self._resolve(locked, ModerationStatus.ACCEPTED, moderator, note="")
@@ -133,6 +175,9 @@ class DjangoModerationHandler(ModerationHandlerInterface):
                     HANDLERS.articles.set_global_visibility(
                         locked.id, ArticleGlobalVisibility.DEMOTED
                     )
+            elif isinstance(locked, Discussion):
+                if locked.moderation_state in _DISCUSSION_REJECT_FROM:
+                    _set_discussion_state(locked, DiscussionModerationState.REJECTED)
             elif locked.status in _PROJECT_REJECT_FROM:
                 HANDLERS.project.reject(locked.id, note)
 
@@ -153,7 +198,7 @@ class DjangoModerationHandler(ModerationHandlerInterface):
 
     # ------------------------------------------------------------------
 
-    def _open(self, subject: Article | Project, reason: str) -> ModerationItem:
+    def _open(self, subject: Subject, reason: str) -> ModerationItem:
         lookup = subject_lookup(subject)
         existing = ModerationItem.objects.filter(
             status=ModerationStatus.OPEN, **lookup
@@ -194,7 +239,7 @@ class DjangoModerationHandler(ModerationHandlerInterface):
 
     @staticmethod
     def _resolve(
-        subject: Article | Project,
+        subject: Subject,
         status: str,
         moderator: User,
         *,

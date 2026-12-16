@@ -7,7 +7,7 @@ from django.contrib.auth import get_user_model
 from django.db.models import Count, Q
 
 from apps.articles.models import Article, globally_visible_q
-from apps.discussions.models import Discussion
+from apps.discussions.models import Discussion, live_q
 from apps.moderation.models import ModerationItem, ModerationStatus
 from apps.projects.models import Project, ProjectStatus
 from apps.users.models import MODERATORS_GROUP
@@ -50,19 +50,20 @@ _SUBJECT_QUERYSETS = {
     SubjectType.ARTICLE: lambda: Article.objects.select_related("author", "project"),
     SubjectType.PROJECT: lambda: Project.objects.select_related("creator"),
     SubjectType.DISCUSSION: lambda: Discussion.objects.select_related(
-        "author", "project"
+        "author", "project", "parent"
     ),
 }
 
-# "Live" per subject kind, as conditions on a ModerationItem. Discussions have
-# no hidden state yet, so an open discussion item is always Recent.
+# "Live" per subject kind, as conditions on a ModerationItem.
 _SUBJECT_LIVE = (
     (Q(article__isnull=False) & globally_visible_q("article__"))
     | (Q(project__isnull=False) & Q(project__status=ProjectStatus.APPROVED))
-    | Q(discussion__isnull=False)
+    | (Q(discussion__isnull=False) & live_q("discussion__"))
 )
-_SUBJECT_HIDDEN = (Q(article__isnull=False) & ~globally_visible_q("article__")) | (
-    Q(project__isnull=False) & ~Q(project__status=ProjectStatus.APPROVED)
+_SUBJECT_HIDDEN = (
+    (Q(article__isnull=False) & ~globally_visible_q("article__"))
+    | (Q(project__isnull=False) & ~Q(project__status=ProjectStatus.APPROVED))
+    | (Q(discussion__isnull=False) & ~live_q("discussion__"))
 )
 
 _QUEUE_FILTERS = {

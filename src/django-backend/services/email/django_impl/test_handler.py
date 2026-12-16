@@ -2,6 +2,7 @@ from unittest.mock import patch
 
 import pytest
 
+from apps.discussions.models import Discussion
 from apps.emails.models import BroadcastEmailRecipient, SentEmail, SentEmailType
 from apps.moderation.models import ModerationItem, ModerationReason
 from apps.projects.models import ContributorRole, Project, ProjectContributor
@@ -137,7 +138,12 @@ class TestSendProjectApprovedEmail:
 
 
 def queued(subject, reason, author=None) -> ModerationItem:
-    key = "project" if isinstance(subject, Project) else "article"
+    if isinstance(subject, Project):
+        key = "project"
+    elif isinstance(subject, Discussion):
+        key = "discussion"
+    else:
+        key = "article"
     return ModerationItem.objects.create(author=author, reason=reason, **{key: subject})
 
 
@@ -186,6 +192,35 @@ class TestSendModerationNotification:
 
         assert mailoutbox[0].subject == "New article to review: Hello - Naglasúpan"
         assert "already live" in mailoutbox[0].body
+
+    def test_a_held_discussion_is_titled_by_project_and_first_words(
+        self, mailoutbox, settings
+    ):
+        settings.FRONTEND_URL = "https://naglasupan.test"
+        discussion = DiscussionFactory(
+            project=ProjectFactory(title="Veðurvaktin"),
+            body="Buy cheap watches today at the best prices in town ever",
+        )
+
+        handler.send_moderation_notification(
+            queued(discussion, ModerationReason.DISTRUSTED_AUTHOR), make_moderator()
+        )
+
+        email = mailoutbox[0]
+        assert email.subject == (
+            "Discussion held for review: Veðurvaktin: Buy cheap watches today at"
+            " the best prices… - Naglasúpan"
+        )
+        assert "https://naglasupan.test/moderation" in email.body
+
+    def test_a_live_discussion_reads_as_new(self, mailoutbox):
+        discussion = DiscussionFactory(project=ProjectFactory(title="P"), body="Hi")
+
+        handler.send_moderation_notification(
+            queued(discussion, ModerationReason.NEW_CONTENT), make_moderator()
+        )
+
+        assert mailoutbox[0].subject == "New discussion to review: P: Hi - Naglasúpan"
 
     def test_links_to_the_moderation_queue(self, mailoutbox, settings):
         settings.FRONTEND_URL = "https://naglasupan.test"

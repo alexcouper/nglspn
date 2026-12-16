@@ -22,7 +22,6 @@ from services import HANDLERS
 from tests.factories import (
     ArticleFactory,
     AuthorArticleFactory,
-    DiscussionFactory,
     ProjectFactory,
     UserFactory,
     make_moderator,
@@ -69,6 +68,29 @@ def submitted_project(**kwargs) -> Project:
     )
     HANDLERS.moderation.submit_project(project)
     return project
+
+
+def posted_discussion(trust_level: str, body: str = "A thought", parent=None):
+    """A discussion posted through the publish hook by an author at
+    `trust_level`."""
+    author = UserFactory(trust_level=trust_level)
+    project = (
+        parent.project if parent else ProjectFactory(status=ProjectStatus.APPROVED)
+    )
+    return HANDLERS.discussions.create_discussion(
+        project_id=project.id,
+        author_id=author.id,
+        body=body,
+        parent_id=parent.id if parent else None,
+    )
+
+
+def flagged_discussion(body: str = "Held talk"):
+    return posted_discussion(TrustLevel.DISTRUSTED, body)
+
+
+def recent_discussion(body: str = "Live talk"):
+    return posted_discussion(TrustLevel.ASSUMED, body)
 
 
 # ----------------------------------------------------------------------
@@ -325,6 +347,10 @@ def add_one_of_each(moderator) -> None:
         author=UserFactory(trust_level=TrustLevel.ASSUMED)
     )
     HANDLERS.articles.publish(author_owned.id)
+    flagged_discussion()
+    thread = recent_discussion()
+    posted_discussion(TrustLevel.ASSUMED, "A reply", parent=thread)
+    HANDLERS.moderation.reject(thread, moderator, "no")
 
 
 def _count_queries(work) -> int:
@@ -378,21 +404,64 @@ class TestAccept:
 
         assert_status(accept(client, make_moderator(), "article", draft.id), 422)
 
-    def test_a_discussion_cannot_be_decided_yet(self, client):
-        discussion = DiscussionFactory()
-
-        response = accept(client, make_moderator(), "discussion", discussion.id)
-
-        assert_status(response, 400)
-        assert_that(
-            response.json()["detail"], equal_to("Discussions cannot be moderated yet")
-        )
-
     def test_an_unknown_subject_is_not_found(self, client):
         assert_status(accept(client, make_moderator(), "article", uuid.uuid4()), 404)
 
     def test_an_unknown_subject_type_is_refused(self, client):
         assert_status(accept(client, make_moderator(), "avatar", uuid.uuid4()), 422)
+
+
+class TestDiscussionDecisions:
+    def test_flagged_lists_a_held_discussion_with_its_whole_text(self, client):
+        body = "word " * 100
+        flagged_discussion(body)
+        recent_discussion("Live talk")
+
+        rows = get_queue(client, make_moderator(), "flagged").json()["rows"]
+
+        assert_that(
+            rows,
+            contains_exactly(
+                has_entries(
+                    type="discussion", body=body, state="pending", is_live=False
+                )
+            ),
+        )
+
+    def test_recent_lists_a_live_discussion(self, client):
+        flagged_discussion("Held talk")
+        recent_discussion("Live talk")
+
+        assert_that(
+            queue_titles(client, make_moderator(), "recent"), equal_to(["Live talk"])
+        )
+
+    def test_accept_makes_a_held_discussion_live(self, client):
+        discussion = flagged_discussion()
+
+        response = accept(client, make_moderator(), "discussion", discussion.id)
+
+        assert_status(response, 200)
+        assert_that(response.json(), has_entries(state="visible", is_live=True))
+
+    def test_reject_hides_a_live_discussion(self, client):
+        discussion = recent_discussion()
+
+        response = reject(
+            client, make_moderator(), "discussion", discussion.id, note="spam"
+        )
+
+        assert_status(response, 200)
+        assert_that(response.json(), has_entries(state="rejected", is_live=False))
+
+    def test_a_reply_in_a_rejected_thread_moves_to_flagged(self, client):
+        moderator = make_moderator()
+        thread = recent_discussion("Thread")
+        posted_discussion(TrustLevel.ASSUMED, "Reply", parent=thread)
+
+        reject(client, moderator, "discussion", thread.id, note="")
+
+        assert_that(queue_titles(client, moderator, "flagged"), equal_to(["Reply"]))
 
 
 class TestReject:

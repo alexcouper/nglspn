@@ -39,6 +39,7 @@ ITEM_SUBJECT_RELATIONS = (
     "project__creator",
     "discussion__author",
     "discussion__project",
+    "discussion__parent",
 )
 
 type SubjectKey = tuple[SubjectType, UUID]
@@ -156,9 +157,9 @@ def _discussion_fields(discussion: Discussion) -> dict:
             f"/projects/{project.slug or project.id}"
             f"?comment={discussion.id}#discussions"
         ),
-        # Discussions have no hidden state until they gain one.
-        "state": "visible",
-        "is_live": True,
+        "state": discussion.moderation_state,
+        # A visible reply in a hidden thread is hidden too.
+        "is_live": discussion.is_live,
         "published_at": discussion.created_at,
         "content_edited_at": discussion.content_edited_at,
         "author": discussion.author,

@@ -29,6 +29,11 @@ class ModerationHandlerInterface(ABC):
         """Queue a project that has just entered `pending`, whoever its author."""
 
     @abstractmethod
+    def submit_discussion(self, discussion: Discussion) -> ModerationItem | None:
+        """Queue a just-posted discussion or reply by its author's trust
+        level, as `submit_article` does."""
+
+    @abstractmethod
     def accept(self, subject: Subject, moderator: User) -> ModerationItem:
         """Make the subject visible and resolve its open item, or record the
         decision as a new resolved item when nothing was open."""

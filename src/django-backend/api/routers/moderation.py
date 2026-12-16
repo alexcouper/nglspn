@@ -27,10 +27,7 @@ from api.schemas.moderation import (
 )
 from apps.articles.models import ArticleState
 from services import HANDLERS, REPO
-from services.moderation.exceptions import (
-    NotModeratableError,
-    UnsupportedSubjectError,
-)
+from services.moderation.exceptions import NotModeratableError
 from services.moderation.query_interface import (
     ContentFilter,
     ContentState,
@@ -59,7 +56,6 @@ type ErrorResponse = tuple[int, dict[str, str]]
 
 _DECISION_RESPONSES = {
     200: ModerationRowResponse,
-    400: Error,
     401: Error,
     404: Error,
     422: Error,
@@ -91,8 +87,6 @@ def _decide(
         return subject
     try:
         item = decide(subject, moderator)
-    except UnsupportedSubjectError as exc:
-        return 400, {"detail": str(exc)}
     except NotModeratableError as exc:
         return 422, {"detail": str(exc)}
     # Re-read: the decision changed the subject's state, and possibly its

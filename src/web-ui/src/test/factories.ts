@@ -1,7 +1,9 @@
 import type {
+  Discussion,
   ModerationRow,
   ModerationUser,
   ReviewCompetitionDetailResponse,
+  Reply,
   ReviewProject,
   User,
 } from "@/lib/api";
@@ -169,6 +171,35 @@ export function makeModerationUser(
     joined_at: "2026-11-01T10:00:00Z",
     is_moderator: false,
     open_item_count: 0,
+    ...overrides,
+  };
+}
+
+let discussionCounter = 0;
+
+export function makeReply(overrides: Partial<Reply> = {}): Reply {
+  discussionCounter += 1;
+  return {
+    id: `reply-${discussionCounter}`,
+    body: `Reply ${discussionCounter}`,
+    created_at: "2026-12-01T10:00:00Z",
+    author: { id: `author-${discussionCounter}`, first_name: "Reply", last_name: "Author" },
+    is_edited: false,
+    moderation_state: "visible",
+    ...overrides,
+  };
+}
+
+export function makeDiscussion(overrides: Partial<Discussion> = {}): Discussion {
+  discussionCounter += 1;
+  return {
+    id: `discussion-${discussionCounter}`,
+    body: `Discussion ${discussionCounter}`,
+    created_at: "2026-12-01T10:00:00Z",
+    author: { id: `author-${discussionCounter}`, first_name: "Thread", last_name: "Author" },
+    is_edited: false,
+    moderation_state: "visible",
+    replies: [],
     ...overrides,
   };
 }

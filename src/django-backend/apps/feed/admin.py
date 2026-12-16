@@ -105,16 +105,20 @@ def promote_discussions(
     Deliberately an action rather than an automatic source: discussion volume
     would drown three articles a week, so promotion is a decision someone makes.
     """
-    promoted = 0
-    for discussion in queryset:
-        if discussion.parent_id is not None:
-            continue
-        HANDLERS.feed.promote_discussion(discussion)
-        promoted += 1
+    promoted = sum(
+        HANDLERS.feed.promote_discussion(discussion) is not None
+        for discussion in queryset
+    )
+    skipped = queryset.count() - promoted
     modeladmin.message_user(
         request,
         f"Promoted {promoted} threads to the feed."
-        + (" Replies cannot be promoted." if promoted < queryset.count() else ""),
+        + (
+            f" Skipped {skipped}: replies, and threads hidden by moderation,"
+            " cannot be promoted."
+            if skipped
+            else ""
+        ),
     )
 
 

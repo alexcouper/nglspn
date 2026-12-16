@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 from django.db.models import CharField, OuterRef, Q, Subquery, Value
 
 from apps.articles.models import Article, ArticleState, globally_visible_q
-from apps.discussions.models import Discussion
+from apps.discussions.models import Discussion, live_q
 from apps.moderation.models import ModerationItem, ModerationStatus
 from apps.projects.models import Project, ProjectStatus
 from services.moderation.query_interface import ContentState, SubjectType
@@ -38,8 +38,6 @@ class _Kind:
 
 
 _ALL = Q()
-# Matches nothing: discussions have no hidden state until they gain one.
-_NOTHING = Q(pk__in=[])
 
 _KINDS = {
     SubjectType.ARTICLE: _Kind(
@@ -58,8 +56,9 @@ _KINDS = {
     ),
     SubjectType.DISCUSSION: _Kind(
         model=Discussion,
+        # Every discussion is published the moment it is posted.
         listed=_ALL,
-        live=_ALL,
+        live=live_q(),
         author="author",
         text_fields=("body",),
     ),
@@ -93,8 +92,7 @@ def _keys(kind: SubjectType, content_filter: ContentFilter) -> QuerySet:
         case ContentState.LIVE:
             subjects = subjects.filter(spec.live)
         case ContentState.HIDDEN:
-            hidden = _NOTHING if spec.live is _ALL else ~spec.live
-            subjects = subjects.filter(hidden)
+            subjects = subjects.filter(~spec.live)
         case ContentState.EDITED:
             # A subject never decided has a NULL here, and NULL compares
             # false: never-reviewed content is not "edited since review".

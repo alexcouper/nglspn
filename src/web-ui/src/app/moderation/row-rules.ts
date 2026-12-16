@@ -31,11 +31,18 @@ export function rejectIsNoOp(row: ModerationRow): boolean {
   );
 }
 
-/** Where "View" goes. The public page 404s on a hidden article or project
- *  (it is fetched without a token), so those open the moderator preview. */
-export function viewHref(row: ModerationRow): string {
-  if (!row.is_live && row.type !== "discussion") {
-    return `/moderation/preview/${row.type}/${row.id}`;
-  }
-  return row.link;
+/** Where "View" goes, or null for no link. The public page 404s on a hidden
+ *  article or project (it is fetched without a token), so those open the
+ *  moderator preview. A hidden discussion is not in its public thread at all,
+ *  and has no page of its own: the row, with its full text, is the preview. */
+export function viewHref(row: ModerationRow): string | null {
+  if (row.is_live) return row.link;
+  if (row.type === "discussion") return null;
+  return `/moderation/preview/${row.type}/${row.id}`;
+}
+
+/** A hidden discussion can only be read in its row, so the row opens on its
+ *  whole text. */
+export function opensOnFullText(row: ModerationRow): boolean {
+  return row.type === "discussion" && !row.is_live;
 }

@@ -11,13 +11,9 @@ from apps.projects.models import Project, ProjectStatus
 from apps.users.models import TrustLevel
 from services import HANDLERS, REPO
 from services.moderation.django_impl.query import subject_lookup
-from services.moderation.exceptions import (
-    NotModeratableError,
-    UnsupportedSubjectError,
-)
+from services.moderation.exceptions import NotModeratableError
 from tests.factories import (
     ArticleFactory,
-    DiscussionFactory,
     ProjectFactory,
     PublishedArticleFactory,
     UserFactory,
@@ -416,13 +412,6 @@ class TestProjectDecisions:
         with pytest.raises(NotModeratableError):
             HANDLERS.moderation.reject(draft, make_moderator(), "")
         assert status_of(draft) == ProjectStatus.DRAFT
-
-
-@pytest.mark.django_db
-class TestDiscussionsAreNotSupportedYet:
-    def test_accepting_a_discussion_raises(self):
-        with pytest.raises(UnsupportedSubjectError):
-            HANDLERS.moderation.accept(DiscussionFactory(), make_moderator())
 
 
 # ----------------------------------------------------------------------

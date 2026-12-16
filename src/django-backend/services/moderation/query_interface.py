@@ -91,7 +91,7 @@ class ModerationRow:
     body: str | None
     link: str
     # The subject's own state field: an article's `global_visibility`, a
-    # project's `status`.
+    # project's `status`, a discussion's `moderation_state`.
     state: str
     is_live: bool
     published_at: datetime | None

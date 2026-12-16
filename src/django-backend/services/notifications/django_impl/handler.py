@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from django.utils import timezone
 
 from apps.articles.models import Article, ArticleState
-from apps.discussions.models import Discussion
+from apps.discussions.models import Discussion, live_q
 from apps.follows.models import FollowedChannel
 from apps.notifications.models import Notification, NotificationCadence
 from services.articles.summary import derive_summary
@@ -164,6 +164,14 @@ class DjangoNotificationHandler(NotificationHandlerInterface):
             logger.warning("Discussion %s not found for notification", discussion_id)
             return
 
+        # Held while the discussion or its thread is hidden; sent once, by
+        # whichever run first finds it live.
+        claimed = Discussion.objects.filter(
+            live_q(), pk=discussion.pk, notified_at=None
+        ).update(notified_at=timezone.now())
+        if not claimed:
+            return
+
         recipients: set[User] = set()
 
         from services import REPO  # noqa: PLC0415
@@ -303,6 +311,8 @@ class DjangoNotificationHandler(NotificationHandlerInterface):
                 recipient__is_active=True,
                 discussion__isnull=False,
             )
+            # Hidden since the notification was made: not sent while hidden.
+            .filter(live_q("discussion__"))
             .select_related(
                 "recipient",
                 "discussion",

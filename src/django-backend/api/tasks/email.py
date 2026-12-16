@@ -40,7 +40,7 @@ def send_moderation_notification(item_id: str) -> None:
     from services import HANDLERS, REPO  # noqa: PLC0415
 
     item = ModerationItem.objects.select_related(
-        "article", "project", "discussion", "author"
+        "article", "project", "discussion", "discussion__project", "author"
     ).get(id=UUID(item_id))
     # Decided before the worker got to it: nothing left to tell anyone.
     if item.status != ModerationStatus.OPEN:

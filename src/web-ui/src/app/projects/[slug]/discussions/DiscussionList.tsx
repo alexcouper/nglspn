@@ -50,6 +50,25 @@ function Timestamp({ dateStr }: { dateStr: string }) {
   );
 }
 
+// The server sends a discussion in any state but "visible" to its author
+// only, so the badge never shows to anyone else.
+export function ModerationBadge({
+  state,
+}: {
+  state: Discussion["moderation_state"];
+}) {
+  const t = useTranslations("discussions.list.moderation");
+  if (state === "visible") return null;
+  return (
+    <span
+      className={`badge ${state === "pending" ? "badge-warning" : "badge-error"}`}
+      title={t(state === "pending" ? "pendingHint" : "rejectedHint")}
+    >
+      {t(state)}
+    </span>
+  );
+}
+
 function authorName(author: Discussion["author"], t: ListTranslator): string {
   if (!author) return t("deletedUser");
   return [author.first_name, author.last_name].filter(Boolean).join(" ") || t("anonymous");
@@ -126,7 +145,7 @@ function ReplyItem({
     >
       <div className="flex items-start justify-between gap-3 ml-4">
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 text-sm mb-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm mb-1">
             <span className="font-medium text-foreground">
               {authorName(reply.author, t)}
             </span>
@@ -134,6 +153,7 @@ function ReplyItem({
             {reply.is_edited && (
               <span className="text-muted-foreground text-xs">{t("edited")}</span>
             )}
+            <ModerationBadge state={reply.moderation_state} />
           </div>
           {editing ? (
             <div className="space-y-2">
@@ -276,7 +296,7 @@ function DiscussionItem({
       <div className="p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 text-sm mb-2">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm mb-2">
               <span className="font-medium text-foreground">
                 {authorName(discussion.author, t)}
               </span>
@@ -284,6 +304,7 @@ function DiscussionItem({
               {discussion.is_edited && (
                 <span className="text-muted-foreground text-xs">{t("edited")}</span>
               )}
+              <ModerationBadge state={discussion.moderation_state} />
             </div>
             <p className="text-foreground text-base whitespace-pre-wrap">
               {discussion.body}

@@ -6,6 +6,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
+from apps.discussions.models import DiscussionModerationState
 from apps.feed.models import FeedEvent, FeedEventKind
 from apps.projects.models import ProjectStatus
 from services.feed.exceptions import FeedEventNotFoundError
@@ -69,6 +70,13 @@ class DjangoFeedHandler(FeedHandlerInterface):
         *,
         occurred_at: datetime.datetime | None = None,
     ) -> FeedEvent | None:
+        # Only a thread everyone can read: promoting a pending or rejected
+        # one would queue it to appear the moment a moderator accepts it.
+        if (
+            discussion.parent_id is not None
+            or discussion.moderation_state != DiscussionModerationState.VISIBLE
+        ):
+            return None
         existing = FeedEvent.objects.filter(discussion=discussion).first()
         if existing is not None:
             # Promoting a previously retired thread brings it back rather than

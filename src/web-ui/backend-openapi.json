@@ -5452,16 +5452,6 @@
               }
             }
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -5540,16 +5530,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ModerationRowResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -7801,6 +7781,15 @@
             "title": "Is Edited",
             "type": "boolean"
           },
+          "moderation_state": {
+            "enum": [
+              "visible",
+              "pending",
+              "rejected"
+            ],
+            "title": "Moderation State",
+            "type": "string"
+          },
           "replies": {
             "default": [],
             "items": {
@@ -7815,7 +7804,8 @@
           "body",
           "created_at",
           "author",
-          "is_edited"
+          "is_edited",
+          "moderation_state"
         ],
         "title": "DiscussionResponse",
         "type": "object"
@@ -7849,6 +7839,15 @@
           "is_edited": {
             "title": "Is Edited",
             "type": "boolean"
+          },
+          "moderation_state": {
+            "enum": [
+              "visible",
+              "pending",
+              "rejected"
+            ],
+            "title": "Moderation State",
+            "type": "string"
           }
         },
         "required": [
@@ -7856,7 +7855,8 @@
           "body",
           "created_at",
           "author",
-          "is_edited"
+          "is_edited",
+          "moderation_state"
         ],
         "title": "ReplyResponse",
         "type": "object"

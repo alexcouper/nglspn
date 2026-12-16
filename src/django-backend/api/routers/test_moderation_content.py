@@ -237,10 +237,33 @@ class TestStateFilter:
             state="hidden",
         )
 
-    def test_hidden_never_lists_a_discussion_yet(self, client):
-        discussion(body="Talk")
+    def test_hidden_lists_pending_and_rejected_discussions(self, client):
+        moderator = make_moderator()
+        edited_on(discussion(body="Held", moderation_state="pending"), 1)
+        rejected = edited_on(discussion(body="Rejected talk"), 2)
+        HANDLERS.moderation.reject(rejected, moderator, "spam")
+        edited_on(discussion(body="Live talk"), 3)
 
-        assert_titles(client, make_moderator(), [], state="hidden")
+        assert_titles(client, moderator, ["Rejected talk", "Held"], state="hidden")
+        assert_titles(client, moderator, ["Live talk"], state="live")
+
+    def test_a_visible_reply_in_a_rejected_thread_is_hidden(self, client):
+        moderator = make_moderator()
+        thread = edited_on(discussion(body="Thread"), 1)
+        edited_on(
+            DiscussionFactory(project=thread.project, parent=thread, body="Reply"), 2
+        )
+        HANDLERS.moderation.reject(thread, moderator, "")
+
+        assert_titles(client, moderator, ["Reply", "Thread"], state="hidden")
+        assert_titles(client, moderator, [], state="live")
+
+    def test_a_discussion_row_reports_its_moderation_state(self, client):
+        discussion(body="Held", moderation_state="pending")
+
+        (row,) = content_rows(client, make_moderator(), type="discussion")
+
+        assert_that(row, has_entries(state="pending", is_live=False))
 
     def test_an_unknown_state_is_refused(self, client):
         assert_status(get_content(client, make_moderator(), state="gone"), 422)
@@ -397,6 +420,9 @@ class TestPaging:
         for day in range(1, 5):
             one_of_each_on(day * 3)
             HANDLERS.moderation.reject(recent_article(), moderator, "no")
+            thread = discussion(body=f"Thread {day}")
+            DiscussionFactory(project=thread.project, parent=thread)
+            HANDLERS.moderation.reject(thread, moderator, "no")
         many = _count_queries(lambda: get_content(client, moderator))
 
         assert_that(many, equal_to(one))

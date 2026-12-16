@@ -34,12 +34,6 @@ def generate_password(length: int = 16) -> str:
     return "".join(secrets.choice(alphabet) for _ in range(length))
 
 
-def generate_kennitala() -> str:
-    """Generate a fake kennitala (Icelandic ID) for testing."""
-    # Format: DDMMYY-XXXX (10 digits total, no dash in DB)
-    return "".join(secrets.choice(string.digits) for _ in range(10))
-
-
 def main() -> None:
     print("Running database migrations...")
     call_command("migrate", verbosity=1)
@@ -56,7 +50,6 @@ def main() -> None:
         User.objects.create_superuser(
             email=superuser_email,
             password=superuser_password,
-            kennitala=generate_kennitala(),
             first_name="Root",
             last_name="Admin",
         )
@@ -76,7 +69,6 @@ def main() -> None:
         User.objects.create_user(
             email=test_user_email,
             password=test_user_password,
-            kennitala=generate_kennitala(),
             first_name="Test",
             last_name="User",
             is_verified=True,

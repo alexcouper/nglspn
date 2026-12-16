@@ -131,3 +131,6 @@ class TestMarkIdentityVerifiedAction:
 
     def test_users_can_be_filtered_by_who_verified_them(self) -> None:
         assert_that("identity_verified_by" in user_admin().list_filter, equal_to(True))
+
+    def test_the_kennitala_is_read_only_on_the_user_admin(self) -> None:
+        assert_that("kennitala" in user_admin().readonly_fields, equal_to(True))

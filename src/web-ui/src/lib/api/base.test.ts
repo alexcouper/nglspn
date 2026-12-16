@@ -4,6 +4,7 @@ import {
   ApiRequestError,
   AuthExpiredError,
   AuthTransientError,
+  ONBOARDING_REQUIRED_EVENT,
 } from "./base";
 import {
   makeAccessTokenFor,
@@ -260,6 +261,42 @@ describe("APIClient", () => {
       expect(err).toBeInstanceOf(ApiRequestError);
       expect((err as ApiRequestError).status).toBe(502);
       expect((err as ApiRequestError).message).not.toContain("JSON");
+    });
+  });
+
+  describe("when the onboarding gate refuses the request", () => {
+    const owesOnboardingStep = () =>
+      jsonResponse({
+        status: 403,
+        body: { detail: "Finish onboarding first.", onboarding_step: "verify-email" },
+      });
+
+    it("announces that onboarding is required", async () => {
+      mockFetchSequence(owesOnboardingStep());
+      const announced = listenFor(ONBOARDING_REQUIRED_EVENT);
+
+      await client.request("/api/anything").catch(() => {});
+
+      expect(announced).toHaveBeenCalledTimes(1);
+    });
+
+    it("still rejects the call with the 403, keeping the session", async () => {
+      mockFetchSequence(owesOnboardingStep());
+
+      const err = await client.request("/api/anything").catch((e) => e);
+
+      expect(err).toBeInstanceOf(ApiRequestError);
+      expect((err as ApiRequestError).status).toBe(403);
+      expectStillLoggedIn(accessToken);
+    });
+
+    it("stays quiet about a 403 that is not about onboarding", async () => {
+      mockFetchSequence(jsonResponse({ status: 403, body: { detail: "Not yours." } }));
+      const announced = listenFor(ONBOARDING_REQUIRED_EVENT);
+
+      await client.request("/api/anything").catch(() => {});
+
+      expect(announced).not.toHaveBeenCalled();
     });
   });
 

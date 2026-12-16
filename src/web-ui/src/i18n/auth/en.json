@@ -37,8 +37,6 @@
     "emailPlaceholder": "you@example.com",
     "password": "Password",
     "passwordPlaceholder": "At least 8 characters",
-    "kennitala": "Kennitala",
-    "kennitalaPlaceholder": "10 digits",
     "privacyNotice": "By creating an account, you agree to our <link>Privacy Policy</link>.",
     "submit": "Create Account",
     "submitting": "Creating account...",
@@ -46,7 +44,6 @@
     "logIn": "Log in",
     "errors": {
       "passwordTooShort": "Password must be at least 8 characters",
-      "kennitalaFormat": "Kennitala must be exactly 10 digits",
       "failed": "Registration failed"
     }
   },

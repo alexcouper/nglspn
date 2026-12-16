@@ -37,12 +37,15 @@ class UserAdmin(BaseUserAdmin):
     search_fields = ("email", "first_name", "last_name", "kennitala")
     ordering = ("-created_at",)
     filter_horizontal = ("groups", "user_permissions")
-    # Identity fields change only through Kenni or the action below.
+    # Identity fields change only through Kenni or the action below. The
+    # kennitala is written only by the Kenni callback; an editable field would
+    # also make the form require one from every user registered without it.
     readonly_fields = (
         "id",
         "created_at",
         "updated_at",
         "last_login",
+        "kennitala",
         "identity_verified_at",
         "identity_verified_by",
     )

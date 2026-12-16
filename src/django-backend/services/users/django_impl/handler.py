@@ -24,7 +24,6 @@ from services.storage import storage_service
 from services.users.exceptions import (
     CodeExhaustedError,
     EmailAlreadyRegisteredError,
-    KennitalaAlreadyRegisteredError,
     RateLimitError,
 )
 from services.users.handler_interface import UserHandlerInterface, VerifyResetCodeResult
@@ -50,15 +49,11 @@ class DjangoUserHandler(UserHandlerInterface):
         if user_model.objects.filter(email=data.email).exists():
             raise EmailAlreadyRegisteredError
 
-        if user_model.objects.filter(kennitala=data.kennitala).exists():
-            raise KennitalaAlreadyRegisteredError
-
         return user_model.objects.create_user(
             email=data.email,
             password=data.password,
             first_name=data.first_name,
             last_name=data.last_name,
-            kennitala=data.kennitala,
         )
 
     def create_verification_code(

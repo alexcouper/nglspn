@@ -28,8 +28,6 @@ Usage:
 
 import json
 import os
-import secrets
-import string
 import sys
 import urllib.error
 import urllib.parse
@@ -163,10 +161,6 @@ def fetch_prod_data() -> tuple[list[dict], list[dict], list[dict], dict[str, str
     return categories, projects, competitions, project_category
 
 
-def generate_kennitala() -> str:
-    return "".join(secrets.choice(string.digits) for _ in range(10))
-
-
 def create_users() -> list[User]:
     print("\nCreating users...")
     created = []
@@ -176,7 +170,6 @@ def create_users() -> list[User]:
             defaults={
                 "first_name": u["first_name"],
                 "last_name": u["last_name"],
-                "kennitala": generate_kennitala(),
                 "is_verified": True,
             },
         )
@@ -548,7 +541,6 @@ def get_or_create_author(author_data: dict) -> User:
         first_name=author_data.get("first_name") or "",
         last_name=author_data.get("last_name") or "",
         info=author_data.get("info") or "",
-        kennitala=generate_kennitala(),
         is_verified=True,
     )
     user.set_password(DEFAULT_PASSWORD)

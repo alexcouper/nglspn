@@ -68,9 +68,6 @@ class DjangoUserQuery(UserQueryInterface):
     def email_exists(self, email: str) -> bool:
         return get_user_model().objects.filter(email=email).exists()
 
-    def kennitala_exists(self, kennitala: str) -> bool:
-        return get_user_model().objects.filter(kennitala=kennitala).exists()
-
     def list_opted_in_for_broadcast_type(self, email_type: str) -> QuerySet:
         user_model = get_user_model()
         channel_name = BROADCAST_CHANNEL_BY_EMAIL_TYPE.get(email_type)

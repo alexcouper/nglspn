@@ -35,9 +35,6 @@ class UserQueryInterface(ABC):
     def email_exists(self, email: str) -> bool: ...
 
     @abstractmethod
-    def kennitala_exists(self, kennitala: str) -> bool: ...
-
-    @abstractmethod
     def list_opted_in_for_broadcast_type(self, email_type: str) -> QuerySet: ...
 
     @abstractmethod

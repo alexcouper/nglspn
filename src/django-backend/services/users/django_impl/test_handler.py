@@ -19,7 +19,6 @@ from services.users.django_impl import (
 )
 from services.users.exceptions import (
     EmailAlreadyRegisteredError,
-    KennitalaAlreadyRegisteredError,
     RateLimitError,
 )
 from services.users.handler_interface import RegisterUserInput
@@ -50,7 +49,6 @@ class TestRegister:
         data = RegisterUserInput(
             email="new@example.com",
             password="securepass123",
-            kennitala="1234567890",
             first_name="Jane",
             last_name="Doe",
         )
@@ -60,14 +58,13 @@ class TestRegister:
         assert user.email == "new@example.com"
         assert user.first_name == "Jane"
         assert user.last_name == "Doe"
-        assert user.kennitala == "1234567890"
+        assert user.kennitala is None
         assert user.check_password("securepass123")
 
     def test_defaults_email_frequencies_to_hourly(self):
         data = RegisterUserInput(
             email="notify@example.com",
             password="securepass123",
-            kennitala="9876543210",
             first_name="Test",
             last_name="User",
         )
@@ -82,7 +79,6 @@ class TestRegister:
         data = RegisterUserInput(
             email="taken@example.com",
             password="pass123",
-            kennitala="9999999999",
             first_name="A",
             last_name="B",
         )
@@ -90,18 +86,18 @@ class TestRegister:
         with pytest.raises(EmailAlreadyRegisteredError):
             handler.register(data)
 
-    def test_raises_on_duplicate_kennitala(self):
+    def test_registers_alongside_users_who_hold_a_kennitala(self):
         UserFactory(kennitala="1111111111")
         data = RegisterUserInput(
             email="unique@example.com",
             password="pass123",
-            kennitala="1111111111",
             first_name="A",
             last_name="B",
         )
 
-        with pytest.raises(KennitalaAlreadyRegisteredError):
-            handler.register(data)
+        user = handler.register(data)
+
+        assert user.kennitala is None
 
 
 @pytest.mark.django_db

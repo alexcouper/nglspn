@@ -15,7 +15,6 @@ export default function RegisterPage() {
   const { register } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [kennitala, setKennitala] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
@@ -28,15 +27,10 @@ export default function RegisterPage() {
       return;
     }
 
-    if (!/^\d{10}$/.test(kennitala)) {
-      setError(t("errors.kennitalaFormat"));
-      return;
-    }
-
     setIsLoading(true);
 
     try {
-      const userData = await register(email, password, kennitala);
+      const userData = await register(email, password);
       router.push(getPostAuthDestination(userData, next));
     } catch (err) {
       setError(err instanceof Error ? err.message : t("errors.failed"));
@@ -93,21 +87,6 @@ export default function RegisterPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 className="input"
                 placeholder={t("passwordPlaceholder")}
-              />
-            </div>
-
-            <div>
-              <label htmlFor="kennitala" className="label">{t("kennitala")}</label>
-              <input
-                id="kennitala"
-                name="kennitala"
-                type="text"
-                required
-                maxLength={10}
-                value={kennitala}
-                onChange={(e) => setKennitala(e.target.value.replace(/\D/g, ""))}
-                className="input"
-                placeholder={t("kennitalaPlaceholder")}
               />
             </div>
 

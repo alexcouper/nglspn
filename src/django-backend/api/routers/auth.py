@@ -63,7 +63,6 @@ from services.images.handler_interface import FileMeta
 from services.users.exceptions import (
     CodeExhaustedError,
     EmailAlreadyRegisteredError,
-    KennitalaAlreadyRegisteredError,
     RateLimitError,
     UserNotFoundError,
 )
@@ -98,12 +97,11 @@ def register(
             RegisterUserInput(
                 email=payload.email,
                 password=payload.password,
-                kennitala=payload.kennitala,
                 first_name=payload.first_name,
                 last_name=payload.last_name,
             )
         )
-    except (EmailAlreadyRegisteredError, KennitalaAlreadyRegisteredError):
+    except EmailAlreadyRegisteredError:
         return 400, Error(
             detail="Registration failed. Please check your information and try again."
         )

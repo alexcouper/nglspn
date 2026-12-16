@@ -69,17 +69,6 @@ class TestEmailExists:
 
 
 @pytest.mark.django_db
-class TestKennitalaExists:
-    def test_true_when_kennitala_registered(self):
-        user = UserFactory(kennitala="1234567890")
-
-        assert query.kennitala_exists(user.kennitala) is True
-
-    def test_false_when_kennitala_not_registered(self):
-        assert query.kennitala_exists("9999999999") is False
-
-
-@pytest.mark.django_db
 class TestListOptedInForBroadcastType:
     def test_returns_channel_followers_for_competition_results(self):
         follower = make_broadcast_follower("competition_results")

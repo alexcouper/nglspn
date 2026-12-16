@@ -10,7 +10,6 @@ from apps.users.models import ArticleEmailFrequency, DiscussionEmailFrequency
 class UserCreate(Schema):
     email: str
     password: str
-    kennitala: str
     first_name: str = ""
     last_name: str = ""
 

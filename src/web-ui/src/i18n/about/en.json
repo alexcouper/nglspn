@@ -89,7 +89,7 @@
   "privacy": {
     "metaTitle": "Privacy Policy - Naglasúpan",
     "title": "Privacy Policy",
-    "lastUpdated": "*Last updated: 25 February 2026*",
+    "lastUpdated": "*Last updated: 16 December 2026*",
     "whoWeAre": {
       "heading": "Who we are",
       "operator": "Naglasúpan is a community platform for Iceland-based developers. The site is operated by Codalens ehf. (KT 570125-0280), registered in Iceland.",
@@ -99,7 +99,7 @@
       "heading": "What we collect",
       "intro": "We collect the personal information you provide when you create an account or use the platform:",
       "account": "**Account information**: your name, email address, and password.",
-      "identity": "**Identity verification**: during signup, we verify your connection to the Icelandic developer community. This may involve checking your professional background. We do not store identity documents.",
+      "identity": "**Identity verification**: once per account, after you sign up, you confirm your kennitala with electronic ID (rafræn skilríki or Auðkennisappið) through [Kenni](https://www.kenni.is), an Icelandic sign-in service. From Kenni we store your kennitala. If your account has no name yet, we also fill it in from the name Kenni gives us. We keep nothing else from Kenni. We use the kennitala to make sure each account belongs to a real person and that nobody can sign up as someone else. It is never shown to other users.",
       "content": "**Content**: anything you choose to submit, publish, or interact with on the platform.",
       "technical": "We also collect technical data automatically when you use the site, such as your IP address and browser information. This is used for security, to operate the service, and to understand how the platform is used in aggregate."
     },

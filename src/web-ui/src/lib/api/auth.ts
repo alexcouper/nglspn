@@ -32,11 +32,7 @@ export class VerifyCodeError extends Error {
 export class AuthClient {
   constructor(private client: APIClient) {}
 
-  async register(data: {
-    email: string;
-    password: string;
-    kennitala: string;
-  }): Promise<User> {
+  async register(data: { email: string; password: string }): Promise<User> {
     return this.client.request<User>("/api/auth/register", {
       method: "POST",
       body: JSON.stringify({

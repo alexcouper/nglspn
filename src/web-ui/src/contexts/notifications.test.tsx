@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import type { NotificationGroup, NotificationSummary } from "@/lib/api";
+import type { NotificationGroup, NotificationSummary, User } from "@/lib/api";
+import { makeUser } from "@/test/factories";
 import {
   NotificationsProvider,
   useNotifications,
@@ -17,7 +18,9 @@ vi.mock("@/lib/api", () => ({
   },
 }));
 
-const authState = { value: { isAuthenticated: true } };
+const authState = {
+  value: { isAuthenticated: true, user: makeUser() as User | null },
+};
 vi.mock("@/contexts/auth", () => ({ useAuth: () => authState.value }));
 
 const { api } = await import("@/lib/api");
@@ -47,6 +50,15 @@ function summaryOf(groups: NotificationGroup[]): NotificationSummary {
 function serverHolds(...groups: NotificationGroup[]) {
   getSummary.mockResolvedValue(summaryOf(groups));
   listGroups.mockResolvedValue(groups);
+}
+
+function signedInAs(user: User) {
+  authState.value = { isAuthenticated: true, user };
+}
+
+function expectNeverPolled() {
+  expect(getSummary).not.toHaveBeenCalled();
+  expect(listGroups).not.toHaveBeenCalled();
 }
 
 // ------------------------------------------------------------------ mounting
@@ -90,7 +102,7 @@ const newlyActiveKeys = (events: NotificationDiffEvent[]) =>
   events.flatMap((e) => e.newlyActiveKeys);
 
 beforeEach(() => {
-  authState.value = { isAuthenticated: true };
+  signedInAs(makeUser());
 });
 
 afterEach(async () => {
@@ -143,5 +155,33 @@ describe("NotificationsProvider diff events", () => {
     await poll();
 
     expect(newlyActiveKeys(diffEvents)).toEqual(["a:a1", "a:a2"]);
+  });
+});
+
+describe("NotificationsProvider polling", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("polls the summary on mount for a user past onboarding", async () => {
+    serverHolds();
+
+    await mountProvider();
+
+    expect(getSummary).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not poll, on mount, on an interval or on focus, while an onboarding step is pending", async () => {
+    vi.useFakeTimers();
+    signedInAs(makeUser({ pending_onboarding_steps: ["verify-identity"] }));
+    serverHolds(articleGroup("a1"));
+
+    await mountProvider();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+      window.dispatchEvent(new Event("focus"));
+    });
+
+    expectNeverPolled();
   });
 });

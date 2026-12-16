@@ -6116,10 +6116,6 @@
             "title": "Password",
             "type": "string"
           },
-          "kennitala": {
-            "title": "Kennitala",
-            "type": "string"
-          },
           "first_name": {
             "default": "",
             "title": "First Name",
@@ -6133,8 +6129,7 @@
         },
         "required": [
           "email",
-          "password",
-          "kennitala"
+          "password"
         ],
         "title": "UserCreate",
         "type": "object"

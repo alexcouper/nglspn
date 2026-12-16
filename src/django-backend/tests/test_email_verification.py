@@ -37,7 +37,6 @@ class TestRegistrationSendsVerificationEmail:
                     "password": "testpassword123",
                     "first_name": "New",
                     "last_name": "User",
-                    "kennitala": "1234567890",
                 },
                 content_type="application/json",
             )

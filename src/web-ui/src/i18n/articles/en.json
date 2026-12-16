@@ -80,6 +80,9 @@
     "removeImage": "Remove image from gallery",
     "dropHint": "Drop an image here to add it to the gallery"
   },
+  "interactiveEditor": {
+    "label": "Interactive block: {name}"
+  },
   "channelDropdown": {
     "label": "Channel",
     "noChannels": "No channels available"

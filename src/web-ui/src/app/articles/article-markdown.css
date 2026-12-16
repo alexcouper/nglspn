@@ -196,3 +196,19 @@
   outline-offset: 2px;
   border-radius: 0.5rem;
 }
+
+/* --- Interactive blocks -------------------------------------------------- */
+
+/* Full-bleed: as wide as the viewport, out of the prose column. `50%` is half
+ * the column, and the column is centred in the <article>, which spans the
+ * page, so the block lands centred on the page.
+ *
+ * 100vw counts a classic scrollbar, so the block overhangs the page by half
+ * the scrollbar's width on each side. `overflow-x: clip` on the <article> in
+ * `ArticleRenderContent` trims that rather than letting the page scroll
+ * sideways; `clip`, unlike `hidden`, leaves sticky positioning alone. */
+.markdown-article .article-interactive {
+  width: 100vw;
+  margin-block: 2rem;
+  margin-inline: calc(50% - 50vw);
+}

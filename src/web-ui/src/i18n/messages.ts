@@ -15,6 +15,7 @@ import myProjects from "./my-projects/en.json";
 import notifications from "./notifications/en.json";
 import profile from "./profile/en.json";
 import projects from "./projects/en.json";
+import yearInReview from "./year-in-review/en.json";
 
 export const messages = {
   about,
@@ -29,6 +30,7 @@ export const messages = {
   notifications,
   profile,
   projects,
+  "year-in-review": yearInReview,
 };
 
 export type Messages = typeof messages;

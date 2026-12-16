@@ -1,19 +1,20 @@
 """Render an article's markdown body for email.
 
 The web renders article bodies in `ArticleRenderContent.tsx` with a remark and
-rehype stack an email client cannot run: no `:::gallery` directive, no
-stylesheet for the Prism token classes, and raw HTML from any `full_edit`
-contributor has to be sanitised rather than trusted. This module is the one
-Python home for turning a body into HTML, beside `summary.py` for the same
-reason that module gives: a second implementation would drift.
+rehype stack an email client cannot run: no container directives (`:::gallery`,
+`:::interactive`), no stylesheet for the Prism token classes, and raw HTML from
+any `full_edit` contributor has to be sanitised rather than trusted. This
+module is the one Python home for turning a body into HTML, beside `summary.py`
+for the same reason that module gives: a second implementation would drift.
 
-Three stages. The block splitter keeps a fenced code block or a gallery as one
-unit, so an excerpt never cuts one in half and a gallery can be flattened to
-its images. python-markdown renders with the same extensions the broadcast
-email uses (`MARKDOWN_EXTENSIONS`). nh3 then strips everything outside the
-allowlist the web's `sanitize-schema.ts` permits, including every author
-`style` and `class`, and sets our own inline styles, because email clients
-ignore stylesheets.
+Three stages. The block splitter keeps a fenced code block or a container
+directive as one unit, so an excerpt never cuts one in half and the directive
+can be unwrapped to plain markdown (`CONTAINER_DIRECTIVES`). python-markdown
+renders with the same extensions the broadcast email uses
+(`MARKDOWN_EXTENSIONS`). nh3 then strips everything outside the allowlist the
+web's `sanitize-schema.ts` permits, including every author `style` and
+`class`, and sets our own inline styles, because email clients ignore
+stylesheets.
 """
 
 from __future__ import annotations
@@ -25,15 +26,15 @@ import markdown
 import nh3
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping
 
 # Shared with `render_broadcast_email`: the two email surfaces render markdown
 # the same way, and a new extension is added here and nowhere else.
 MARKDOWN_EXTENSIONS = ["extra", "smarty"]
 
 _FENCE_OPEN_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
-_GALLERY_OPEN_RE = re.compile(r"^:{3,}gallery\b")
-_GALLERY_CLOSE_RE = re.compile(r"^:{3,}\s*$")
+_CONTAINER_OPEN_RE = re.compile(r"^(:{3,})([A-Za-z][\w-]*)")
+_CONTAINER_CLOSE_RE = re.compile(r"^(:{3,})\s*$")
 _IMAGE_LINE_RE = re.compile(r"^\s*!\[[^\]]*\]\([^)]*\)\s*$")
 _SRC_RE = re.compile(r'(<img\b[^>]*\bsrc=")([^"]*)(")')
 
@@ -42,25 +43,28 @@ class _BlockCollector:
     """Line-by-line state for `split_blocks`.
 
     `fence` holds the opening marker while inside a code block, so the closing
-    line has to start with the same run of backticks or tildes; `in_gallery`
-    holds until a line of nothing but colons.
+    line has to start with the same run of backticks or tildes. `container`
+    holds the opening colon count while inside a known container directive: as
+    in remark-directive, only a bare run of at least that many colons closes
+    it, so `::::interactive` can hold a `:::gallery`.
     """
 
     def __init__(self) -> None:
         self.blocks: list[str] = []
         self._current: list[str] = []
         self._fence: str | None = None
-        self._in_gallery = False
+        self._container: int | None = None
 
     def feed(self, line: str) -> None:
         if self._fence is not None:
             self._current.append(line)
             if line.strip().startswith(self._fence):
                 self._fence = None
-        elif self._in_gallery:
+        elif self._container is not None:
             self._current.append(line)
-            if _GALLERY_CLOSE_RE.match(line):
-                self._in_gallery = False
+            closed = _CONTAINER_CLOSE_RE.match(line)
+            if closed and len(closed.group(1)) >= self._container:
+                self._container = None
         elif not line.strip():
             self.flush()
         else:
@@ -68,12 +72,13 @@ class _BlockCollector:
 
     def _open(self, line: str) -> None:
         opened = _FENCE_OPEN_RE.match(line)
+        container = _CONTAINER_OPEN_RE.match(line)
         if opened:
             self.flush()
             self._fence = opened.group(1)
-        elif _GALLERY_OPEN_RE.match(line):
+        elif container and container.group(2) in CONTAINER_DIRECTIVES:
             self.flush()
-            self._in_gallery = True
+            self._container = len(container.group(1))
         self._current.append(line)
 
     def flush(self) -> None:
@@ -85,7 +90,7 @@ class _BlockCollector:
 def split_blocks(body: str) -> list[str]:
     """Split markdown into top-level blocks on blank lines.
 
-    A fenced code block (``` or ~~~) and a `:::gallery` container each come
+    A fenced code block (``` or ~~~) and a known container directive each come
     back as a single block however many blank lines they contain.
     """
     collector = _BlockCollector()
@@ -95,21 +100,68 @@ def split_blocks(body: str) -> list[str]:
     return collector.blocks
 
 
-def is_gallery_block(block: str) -> bool:
-    return bool(_GALLERY_OPEN_RE.match(block))
+def _container_inner(block: str) -> str:
+    """A container block without its opening line and closing colons."""
+    lines = block.splitlines()[1:]
+    if lines and _CONTAINER_CLOSE_RE.match(lines[-1]):
+        lines = lines[:-1]
+    return "\n".join(lines)
 
 
-def flatten_gallery(block: str) -> str:
+def _flatten_gallery(inner: str, _article_url: str | None) -> str:
     """A gallery's images as one paragraph each, in document order.
 
-    python-markdown knows nothing of directives and would print `:::gallery`
-    as text. Stacking the images loses the carousel and nothing else.
+    Stacking the images loses the carousel and nothing else.
     """
-    lines = block.splitlines()[1:]
-    if lines and _GALLERY_CLOSE_RE.match(lines[-1]):
-        lines = lines[:-1]
-    images = [line.strip() for line in lines if _IMAGE_LINE_RE.match(line)]
+    images = [line.strip() for line in inner.splitlines() if _IMAGE_LINE_RE.match(line)]
     return "\n\n".join(images)
+
+
+def _unwrap_interactive(inner: str, article_url: str | None) -> str:
+    """The block's own content, which is what it shows wherever its component
+    cannot run. A picture there is a still of the live thing, so it links to
+    the article where the live thing is."""
+    content = unwrap_directives(inner, article_url=article_url)
+    if article_url is None:
+        return content
+    return "\n\n".join(
+        block if _FENCE_OPEN_RE.match(block) else _link_image_lines(block, article_url)
+        for block in split_blocks(content)
+    )
+
+
+def _link_image_lines(block: str, url: str) -> str:
+    return "\n".join(
+        f"[{line.strip()}]({url})" if _IMAGE_LINE_RE.match(line) else line
+        for line in block.splitlines()
+    )
+
+
+# Every container directive the web renders, and how a surface without its
+# component degrades it. python-markdown knows nothing of directives and would
+# print the fence lines as text, and a directive missing here is split and
+# printed the same way.
+CONTAINER_DIRECTIVES: dict[str, Callable[[str, str | None], str]] = {
+    "gallery": _flatten_gallery,
+    "interactive": _unwrap_interactive,
+}
+
+
+def unwrap_directives(body: str, *, article_url: str | None = None) -> str:
+    """`body` with every known container directive replaced by plain markdown.
+
+    `article_url`, when given, is where an interactive block's pictures link.
+    The text email leaves it out: its markdown is read, not clicked.
+    """
+    blocks = []
+    for block in split_blocks(body):
+        opened = _CONTAINER_OPEN_RE.match(block)
+        unwrap = CONTAINER_DIRECTIVES.get(opened.group(2)) if opened else None
+        if unwrap is None:
+            blocks.append(block)
+        elif content := unwrap(_container_inner(block), article_url):
+            blocks.append(content)
+    return "\n\n".join(blocks)
 
 
 def excerpt_markdown(body: str, *, full_max: int, excerpt_max: int) -> tuple[str, bool]:
@@ -189,19 +241,21 @@ EMAIL_STYLES = {
 
 
 def render_markdown_for_email(
-    body: str, *, image_urls: Mapping[str, str] | None = None
+    body: str,
+    *,
+    image_urls: Mapping[str, str] | None = None,
+    article_url: str | None = None,
 ) -> str:
     """Email-safe HTML for `body`.
 
     `image_urls` maps an image URL as written in the body to the one the email
     should use — the `medium` variant, so a reader is not sent a multi-megabyte
-    original.
+    original. `article_url` is passed to `unwrap_directives`.
     """
-    blocks = [
-        flatten_gallery(block) if is_gallery_block(block) else block
-        for block in split_blocks(body)
-    ]
-    html = markdown.markdown("\n\n".join(blocks), extensions=MARKDOWN_EXTENSIONS)
+    html = markdown.markdown(
+        unwrap_directives(body, article_url=article_url),
+        extensions=MARKDOWN_EXTENSIONS,
+    )
     html = nh3.clean(
         html,
         tags=ALLOWED_TAGS,

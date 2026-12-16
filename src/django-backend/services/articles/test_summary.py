@@ -29,6 +29,21 @@ class TestDeriveSummary:
 
         assert derive_summary(body) == "What the snippet does."
 
+    def test_skips_the_fence_lines_of_a_body_that_opens_with_a_gallery(self):
+        body = ":::gallery\n![a](https://cdn.example/1.jpg)\n:::\n\nThe opening line."
+
+        assert derive_summary(body) == "The opening line."
+
+    def test_summarises_the_content_of_an_interactive_block_not_its_fences(self):
+        body = (
+            ':::interactive{name="school-photo-2026"}\n'
+            "![88 projects](https://cdn.example/photo.jpg)\n\n"
+            "Every project on one stage.\n"
+            ":::"
+        )
+
+        assert derive_summary(body) == "Every project on one stage."
+
     def test_strips_list_markers_and_joins_the_lines(self):
         body = "- First point\n- Second point"
 

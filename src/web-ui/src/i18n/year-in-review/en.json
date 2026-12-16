@@ -1,0 +1,22 @@
+{
+  "schoolPhoto": {
+    "summary": "{projects} projects across {competitions} competitions",
+    "keyboardHint": "Arrow keys move between projects. Enter brings one forward.",
+    "winnerFigure": "{title}, winner of {competition}",
+    "castPosition": "{position} of {total}",
+    "winnerOf": "Winner of {competition}",
+    "decided": "Chosen from {entries} entries, {month}",
+    "madeBy": "Made by",
+    "tippedOffBy": "Tipped off by",
+    "posted": "Posted",
+    "tags": "Tags",
+    "screenshot": "Screenshot of {title}",
+    "trophy": "The {competition} trophy",
+    "projectPage": "Open project page",
+    "visit": "Visit {host}",
+    "competitionPage": "See the {competition} competition",
+    "previous": "Previous",
+    "next": "Next",
+    "close": "Close"
+  }
+}

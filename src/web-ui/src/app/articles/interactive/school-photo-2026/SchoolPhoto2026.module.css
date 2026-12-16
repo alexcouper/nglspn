@@ -1,0 +1,841 @@
+/* The 2026 school photo: a theatre stage, built in "design units" so the
+ * whole scene scales with its width. --u is one design unit; it is a cqw
+ * expression, so it resolves against the proscenium wherever it is used.
+ *
+ * Every rule is prefixed with .root because the block sits inside article
+ * prose, whose `.markdown-article img` and typography rules would otherwise
+ * win on specificity. */
+
+.root {
+  container: photo / inline-size;
+  --house: #170a10;
+  --velvet-deep: #4a0710;
+  --brass: #e6b450;
+  --brass-deep: #7a4a16;
+  --cream: #f4e6c8;
+  --ink: #1b1116;
+  --display: var(--font-fraunces), Georgia, serif;
+  --body: var(--font-inter), system-ui, sans-serif;
+
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--cream);
+  font-family: var(--body);
+  /* Beyond the proscenium on wide screens: more curtain. */
+  background:
+    linear-gradient(rgb(0 0 0 / 0.45), transparent 25%, transparent 70%, rgb(0 0 0 / 0.55)),
+    repeating-linear-gradient(90deg, #5e0b16 0, #9c1b2a 14px, #c42a3a 22px, #8a1424 32px, #5e0b16 40px);
+}
+
+.root .proscenium {
+  container: stage / inline-size;
+  --u: calc(100cqw / 1600);
+  --floor: var(--l-floor);
+  --floor-z: var(--l-floor-z);
+  --banner-top: 100;
+  --wordmark: 68;
+  --summary: 22;
+  --valance: 72;
+  --scallop: 80;
+  --drape-open: 0.1875;
+  --billing: 14;
+
+  position: relative;
+  width: min(100%, 150svh);
+  aspect-ratio: 16 / 9;
+  margin-inline: auto;
+  overflow: hidden;
+  background: var(--house);
+  box-shadow: 0 0 60px 10px rgb(0 0 0 / 0.7);
+}
+
+.root .figure {
+  --x: var(--lx);
+  --f: var(--lf);
+  --s: var(--ls);
+  --z: var(--lz);
+}
+
+.root .riser[data-format="portrait"] {
+  display: none;
+}
+
+@container photo (width < 900px) {
+  .root .proscenium {
+    --u: calc(100cqw / 400);
+    --floor: var(--p-floor);
+    --floor-z: var(--p-floor-z);
+    --banner-top: 62;
+    --wordmark: 46;
+    --summary: 16;
+    --valance: 40;
+    --scallop: 44;
+    --drape-open: 0.085;
+    --billing: 12.5;
+
+    width: min(100%, 480px);
+    aspect-ratio: 400 / var(--p-height);
+  }
+
+  .root .figure {
+    --x: var(--px);
+    --f: var(--pf);
+    --s: var(--ps);
+    --z: var(--pz);
+  }
+
+  .root .riser[data-format="portrait"] {
+    display: block;
+  }
+
+  .root .riser[data-format="landscape"] {
+    display: none;
+  }
+}
+
+/* --- the set ------------------------------------------------------------- */
+
+.root .backdrop {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 40% 45% at 50% 55%, rgb(255 214 150 / 0.2), transparent 70%),
+    radial-gradient(ellipse 60% 70% at 50% 60%, #3a1f28, #160b11 75%);
+}
+
+.root .floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--floor) * var(--u));
+  bottom: 0;
+  z-index: var(--floor-z);
+  background:
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.18) 0 2px, transparent 2px calc(96 * var(--u))),
+    linear-gradient(#7a4a2a, #4a2a17 60%, #2a170c);
+  border-top: calc(6 * var(--u)) solid #2a160b;
+}
+
+.root .floor::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 45% calc(160 * var(--u)) at 50% 0, rgb(255 220 160 / 0.35), transparent 70%);
+}
+
+.root .riser {
+  position: absolute;
+  left: calc(var(--rx) * var(--u));
+  top: calc(var(--ry) * var(--u));
+  width: calc(var(--rw) * var(--u));
+  height: calc(var(--rh) * var(--u));
+  border-radius: calc(4 * var(--u)) calc(4 * var(--u)) 0 0;
+  background: linear-gradient(#8c5a35 0 calc(10 * var(--u)), #5b361e calc(10 * var(--u)), #3d2313);
+  box-shadow: inset 0 calc(3 * var(--u)) 0 rgb(255 230 190 / 0.3);
+}
+
+.root .banner {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--banner-top) * var(--u));
+  z-index: 2;
+  text-align: center;
+}
+
+.root .wordmark {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: calc(var(--wordmark) * var(--u));
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+  font-variation-settings: "opsz" 144, "SOFT" 50, "WONK" 1;
+  /* Gilt lettering, as on a proscenium arch. */
+  background: linear-gradient(180deg, #fff0c4 10%, #e6b450 48%, #a26c26 72%, #f3d58c 95%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 calc(3 * var(--u)) 0 #4a240c)
+    drop-shadow(0 calc(10 * var(--u)) calc(18 * var(--u)) rgb(0 0 0 / 0.6));
+}
+
+.root .summary {
+  margin: calc(10 * var(--u)) 0 0;
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 400;
+  font-size: calc(var(--summary) * var(--u));
+  font-variation-settings: "opsz" 24;
+  color: #dcc39f;
+}
+
+/* --- the cast ------------------------------------------------------------ */
+
+.root .cast {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.root .figure {
+  position: absolute;
+  left: calc((var(--x) - var(--s) / 2) * var(--u));
+  top: calc((var(--f) - var(--s) * 1.26) * var(--u));
+  width: calc(var(--s) * var(--u));
+  /* 1em is the tile edge from here down. */
+  font-size: calc(var(--s) * var(--u));
+  z-index: var(--z);
+  margin: 0;
+  padding: 0;
+}
+
+.root .figureButton {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: transform 220ms cubic-bezier(0.3, 0.7, 0.4, 1.4);
+}
+
+.root .figureButton:hover,
+.root .figureButton:focus-visible {
+  transform: translateY(-0.1em);
+}
+
+.root .figureButton:focus-visible {
+  outline: none;
+}
+
+.root .figureButton:focus-visible .tile {
+  outline: max(2px, 0.05em) solid var(--brass);
+  outline-offset: max(2px, 0.06em);
+}
+
+/* Contact shadow under the feet. */
+.root .figureButton::after {
+  content: "";
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: -0.06em;
+  height: 0.12em;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.45);
+  filter: blur(2px);
+  z-index: -1;
+}
+
+.root .tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 22%;
+  background: #fff;
+  overflow: hidden;
+  transform: rotate(var(--tilt));
+  box-shadow:
+    0 0.04em 0 rgb(0 0 0 / 0.25),
+    0 0.12em 0.28em rgb(0 0 0 / 0.45);
+}
+
+.root .tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: 0;
+  border-radius: 0;
+  object-fit: contain;
+}
+
+.root .textTile {
+  padding: 6%;
+  color: #fff;
+  font-family: var(--body);
+  font-weight: 700;
+  font-size: calc(var(--k) * 1em);
+  line-height: 1.05;
+  text-align: center;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
+
+.root .legs {
+  display: flex;
+  justify-content: center;
+  gap: 0.18em;
+  height: 0.26em;
+}
+
+.root .legs > span {
+  position: relative;
+  width: max(1.5px, 0.05em);
+  background: var(--ink);
+  border-radius: 2px;
+}
+
+.root .legs > span::after {
+  content: "";
+  position: absolute;
+  bottom: -0.03em;
+  width: 0.15em;
+  height: 0.08em;
+  background: var(--ink);
+  border-radius: 0.08em 0.08em 0.02em 0.02em;
+}
+
+.root .legs > span:first-child::after {
+  right: -0.02em;
+}
+
+.root .legs > span:last-child::after {
+  left: -0.02em;
+}
+
+.root .medal {
+  position: absolute;
+  top: -0.2em;
+  right: -0.2em;
+  width: 0.55em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  border: max(2px, 0.04em) solid var(--brass);
+  background: #222;
+  box-shadow: 0 0.04em 0.12em rgb(0 0 0 / 0.55);
+}
+
+.root .medal img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: 0;
+  border-radius: 0;
+  object-fit: cover;
+}
+
+/* The winners stand in their own pool of light on the boards. */
+.root .figure[data-winner]::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 1.1em;
+  width: 2.6em;
+  height: 0.6em;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 232 180 / 0.55), rgb(255 232 180 / 0.15) 60%, transparent);
+  pointer-events: none;
+}
+
+.root .billing {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 0.3em);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 600;
+  font-size: calc(var(--billing) * var(--u));
+  font-variation-settings: "opsz" 18;
+  color: #f3d48a;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.8);
+}
+
+/* --- curtain and lights -------------------------------------------------- */
+
+.root .drape {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50.5%;
+  z-index: 300;
+  background:
+    linear-gradient(rgb(0 0 0 / 0.35), transparent 20%, transparent 80%, rgb(0 0 0 / 0.4)),
+    repeating-linear-gradient(
+      90deg,
+      #5e0b16 0,
+      #9c1b2a calc(14 * var(--u)),
+      #c42a3a calc(22 * var(--u)),
+      #8a1424 calc(32 * var(--u)),
+      #5e0b16 calc(40 * var(--u))
+    );
+  box-shadow: 0 0 calc(40 * var(--u)) rgb(0 0 0 / 0.7);
+  transition: transform 1700ms cubic-bezier(0.6, 0, 0.25, 1);
+}
+
+.root .drapeLeft {
+  left: 0;
+  transform-origin: left center;
+}
+
+.root .drapeRight {
+  right: 0;
+  transform-origin: right center;
+}
+
+.root[data-curtain="open"] .drape {
+  transform: scaleX(var(--drape-open));
+}
+
+.root .valance,
+.root .fringe {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: calc(var(--valance) * var(--u));
+  --r: calc(var(--scallop) / 2 * var(--u));
+  --cy: calc(var(--valance) * 0.42 * var(--u));
+}
+
+/* A swagged pelmet: a band with a scalloped hem, edged in gold. */
+.root .valance {
+  z-index: 310;
+  background: repeating-linear-gradient(
+    90deg,
+    #6d0f1b 0,
+    #b3202f calc(20 * var(--u)),
+    #d03244 calc(30 * var(--u)),
+    #9a1828 calc(44 * var(--u)),
+    #6d0f1b calc(56 * var(--u))
+  );
+  -webkit-mask:
+    radial-gradient(circle var(--r) at var(--r) var(--cy), #000 99%, transparent) 0 0 /
+      calc(var(--scallop) * var(--u)) 100% repeat-x,
+    linear-gradient(#000, #000) 0 0 / 100% var(--cy) no-repeat;
+  mask:
+    radial-gradient(circle var(--r) at var(--r) var(--cy), #000 99%, transparent) 0 0 /
+      calc(var(--scallop) * var(--u)) 100% repeat-x,
+    linear-gradient(#000, #000) 0 0 / 100% var(--cy) no-repeat;
+}
+
+.root .fringe {
+  z-index: 309;
+  height: calc(var(--valance) * var(--u) + 3 * var(--u));
+  background: radial-gradient(circle calc(var(--r) + 2.5 * var(--u)) at var(--r) var(--cy), #d9a441 99%, transparent)
+    0 0 / calc(var(--scallop) * var(--u)) 100% repeat-x;
+  filter: drop-shadow(0 calc(6 * var(--u)) calc(8 * var(--u)) rgb(0 0 0 / 0.6));
+}
+
+/* House lights down until the curtain has gone, then the stage comes up. */
+.root .houseLights {
+  position: absolute;
+  inset: 0;
+  z-index: 250;
+  pointer-events: none;
+  background: rgb(10 4 7 / 0.72);
+  transition: opacity 1400ms ease 900ms;
+}
+
+.root[data-curtain="open"] .houseLights {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root .drape {
+    transform: scaleX(var(--drape-open));
+    transition: none;
+  }
+
+  .root .houseLights {
+    opacity: 0;
+    transition: none;
+  }
+
+  .root .figureButton {
+    transition: none;
+  }
+}
+
+/* --- without scripts: the author's picture instead ----------------------- */
+
+.withoutScripts {
+  display: none;
+}
+
+@media (scripting: none) {
+  .root {
+    display: none;
+  }
+
+  .withoutScripts {
+    display: block;
+  }
+}
+
+/* --- the spotlight ------------------------------------------------------- */
+
+.root .spotlight {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: transparent;
+  color: var(--cream);
+  font-family: var(--body);
+  --spot: 255 243 220;
+}
+
+.root .spotlight[data-winner] {
+  --spot: 255 214 130;
+}
+
+.root .spotlight::backdrop {
+  background: rgb(14 5 9 / 0.94);
+  backdrop-filter: blur(3px);
+}
+
+:global(html):has(.spotlight[open]) {
+  overflow: hidden;
+}
+
+.root .spotLayout {
+  position: relative;
+  min-height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: center;
+  gap: clamp(24px, 5vw, 72px);
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 72px clamp(20px, 5vw, 64px) 112px;
+  box-sizing: border-box;
+}
+
+/* The follow-spot: a beam from the top of the screen onto the figure. */
+.root .cone {
+  position: absolute;
+  top: 0;
+  bottom: 18%;
+  left: 0;
+  width: 45.5%;
+  pointer-events: none;
+  background: linear-gradient(rgb(var(--spot) / 0.02), rgb(var(--spot) / 0.2));
+  clip-path: polygon(42% 0, 58% 0, 92% 100%, 8% 100%);
+  filter: blur(6px);
+  -webkit-mask-image: linear-gradient(#000 70%, transparent);
+  mask-image: linear-gradient(#000 70%, transparent);
+  animation: beam 500ms ease-out both;
+}
+
+.root .hero {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding-bottom: 6vh;
+}
+
+.root .heroFigure {
+  position: relative;
+  display: block;
+  font-size: clamp(120px, 17vw, 220px);
+  width: 1em;
+}
+
+/* Pool of light the figure stands in. */
+.root .heroFigure::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 1.08em;
+  width: 2.4em;
+  height: 0.5em;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(var(--spot) / 0.5), rgb(var(--spot) / 0.12) 65%, transparent);
+  z-index: -1;
+}
+
+.root .heroFigure .tile {
+  box-shadow:
+    0 0.03em 0 rgb(0 0 0 / 0.3),
+    0 0.1em 0.3em rgb(0 0 0 / 0.6);
+}
+
+.root .heroFigure .legs > span {
+  width: 0.035em;
+  background: #2a1d22;
+}
+
+.root .heroMedal {
+  width: 0.5em;
+  top: -0.16em;
+  right: -0.22em;
+  border-width: max(3px, 0.025em);
+}
+
+.root .copy {
+  position: relative;
+  max-width: 34rem;
+  animation: enter 320ms ease-out both;
+}
+
+.root .honour {
+  margin: 0 0 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.root .honourTitle {
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 1.35rem;
+  font-variation-settings: "opsz" 36, "SOFT" 100;
+  color: var(--brass);
+}
+
+.root .honourDetail {
+  font-size: 0.9rem;
+  color: #c9b291;
+}
+
+.root .spotTitle {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: clamp(2rem, 4.4vw, 3.4rem);
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+  font-variation-settings: "opsz" 144, "SOFT" 30;
+  color: #fff4dc;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.root .tagline {
+  margin: 14px 0 0;
+  font-size: 1.08rem;
+  line-height: 1.55;
+  color: rgb(244 230 200 / 0.88);
+}
+
+.root .facts {
+  margin: 22px 0 0;
+  display: grid;
+  gap: 6px;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.root .facts > div {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 12px;
+}
+
+.root .facts dt {
+  font-family: var(--display);
+  font-style: italic;
+  color: #b89f7d;
+}
+
+.root .facts dd {
+  margin: 0;
+  color: var(--cream);
+}
+
+.root .still {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  /* No alt text flashing up while the image arrives. */
+  color: transparent;
+  background: rgb(255 255 255 / 0.04);
+  margin: 22px 0 0;
+  border-radius: 6px;
+  border: 1px solid rgb(230 180 80 / 0.35);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
+}
+
+.root .links {
+  margin: 26px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+}
+
+.root .primaryLink {
+  display: inline-block;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--brass);
+  color: #2a1408;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.root .primaryLink:hover {
+  background: #f3c868;
+}
+
+.root .secondaryLink {
+  color: var(--cream);
+  text-decoration: underline;
+  text-decoration-color: rgb(230 180 80 / 0.6);
+  text-underline-offset: 3px;
+}
+
+.root .secondaryLink:hover {
+  color: #fff;
+  text-decoration-color: var(--brass);
+}
+
+.root .controls {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+  padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, rgb(14 5 9 / 0.95) 40%);
+}
+
+.root .step {
+  min-width: 7.5rem;
+  padding: 10px 16px;
+  border: 1px solid rgb(230 180 80 / 0.45);
+  border-radius: 999px;
+  background: rgb(20 8 12 / 0.6);
+  color: var(--cream);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.root .step:hover {
+  border-color: var(--brass);
+  color: #fff;
+}
+
+.root .position {
+  min-width: 5.5rem;
+  text-align: center;
+  font-family: var(--display);
+  font-style: italic;
+  color: #c9b291;
+  font-variant-numeric: tabular-nums;
+}
+
+.root .close {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgb(230 180 80 / 0.45);
+  border-radius: 50%;
+  background: rgb(20 8 12 / 0.6);
+  color: var(--cream);
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.root .close:hover {
+  border-color: var(--brass);
+}
+
+.root .spotlight :focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+  .root .spotLayout {
+    grid-template-columns: 1fr;
+    align-items: start;
+    gap: 8px;
+    padding-top: 40px;
+  }
+
+  .root .cone {
+    left: 50%;
+    width: 70%;
+    bottom: auto;
+    height: 300px;
+    transform: translateX(-50%);
+  }
+
+  .root .hero {
+    padding-bottom: 36px;
+  }
+
+  .root .heroFigure {
+    font-size: 112px;
+  }
+
+  .root .spotTitle {
+    font-size: 2rem;
+  }
+
+  .root .facts > div {
+    grid-template-columns: 6rem 1fr;
+  }
+
+  .root .step {
+    min-width: 0;
+  }
+}
+
+@keyframes beam {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root .cone,
+  .root .copy {
+    animation: none;
+  }
+}
+
+.root .visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

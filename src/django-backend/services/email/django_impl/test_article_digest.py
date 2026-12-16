@@ -26,6 +26,13 @@ from tests.factories import (
     article_image,
 )
 
+INTERACTIVE_BODY = (
+    ':::interactive{name="school-photo-2026"}\n'
+    "![88 projects](https://cdn.example/photo.jpg)\n\n"
+    "Every project on one stage.\n"
+    ":::"
+)
+
 
 def _notification(recipient=None, **article_kwargs):
     return NotificationFactory(
@@ -318,6 +325,27 @@ class TestRenderedTemplates:
 
         assert "Don't escape me" in text
         assert body in text
+
+    def test_interactive_block_shows_its_content_with_the_picture_linked(self):
+        notification = _notification(body=INTERACTIVE_BODY)
+
+        digest = build_article_digest([notification])
+        html, text = render_email(digest.template_name, digest.context)
+
+        article_url = digest.context["article"]["article_url"]
+        assert f'<a href="{article_url}"' in html
+        for part in (html, text):
+            assert "Every project on one stage." in part
+            assert ":::" not in part
+
+    def test_lead_text_drops_interactive_fences_too(self):
+        batch = _batch(2, body=INTERACTIVE_BODY)
+
+        digest = build_article_digest(batch)
+        _, text = render_email(digest.template_name, digest.context)
+
+        assert "![88 projects](https://cdn.example/photo.jpg)" in text
+        assert ":::" not in text
 
     def test_lead_html_shows_lead_then_the_rest(self):
         batch = _batch(3)

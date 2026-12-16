@@ -7,6 +7,11 @@ import {
   isGalleryDirective,
   type GalleryImage,
 } from "./gallery-mdast";
+import {
+  INTERACTIVE_DIRECTIVE_NAME,
+  INTERACTIVE_PROPERTY,
+  interactiveNameFromMdast,
+} from "./interactive-mdast";
 
 const DIRECTIVE_TYPES = new Set([
   "containerDirective",
@@ -65,7 +70,7 @@ function literalReplacement(node: Directives, source: string): RootContent {
 
 // `:::note[Heads up]` puts the label in a child of its own, but its text is
 // already part of the opening line, which we keep verbatim.
-function isDirectiveLabel(child: RootContent): boolean {
+export function isDirectiveLabel(child: RootContent): boolean {
   return child.type === "paragraph" && child.data?.directiveLabel === true;
 }
 
@@ -98,8 +103,26 @@ function literalContainer(
 }
 
 /**
+ * Turns an `:::interactive` block into the wrapper `ArticleRenderContent`
+ * mounts the named component on, with the block's content as the fallback.
+ */
+function markInteractive(
+  node: ContainerDirective,
+  name: string,
+  content: ContainerDirective["children"],
+): void {
+  node.children = content;
+  node.data = {
+    ...node.data,
+    hName: "div",
+    hProperties: { [INTERACTIVE_PROPERTY]: name },
+  };
+}
+
+/**
  * Renders `:::gallery` blocks as `<div class="gallery">` holding the block's
- * images, and restores every other directive to its literal source text.
+ * images, `:::interactive` blocks as `<div data-interactive>` around their
+ * content, and restores every other directive to its literal source text.
  *
  * Must run after `remark-directive`, which is what produces the nodes.
  */
@@ -109,6 +132,25 @@ export function remarkGallery() {
 
     visit(tree, (node, index, parent) => {
       if (!isDirective(node) || parent === undefined || index === undefined) {
+        return;
+      }
+
+      if (
+        node.type === "containerDirective" &&
+        node.name === INTERACTIVE_DIRECTIVE_NAME
+      ) {
+        const content = node.children.filter(
+          (child) => !isDirectiveLabel(child),
+        );
+        const name = interactiveNameFromMdast(node);
+        if (name === null) {
+          // No component to mount, so the content is all there is to show.
+          (parent.children as RootContent[]).splice(index, 1, ...content);
+          return index;
+        }
+        markInteractive(node, name, content);
+        // Descend: the content is ordinary markdown and may hold directives of
+        // its own.
         return;
       }
 

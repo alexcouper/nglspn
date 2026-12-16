@@ -1,6 +1,7 @@
 import { defaultSchema } from "rehype-sanitize";
 import type { Schema } from "hast-util-sanitize";
 import { GALLERY_CLASS } from "./gallery-mdast";
+import { INTERACTIVE_NAME, INTERACTIVE_PROPERTY } from "./interactive-mdast";
 
 // rehype-prism-plus writes `language-<name>` onto <pre> and <code> from the
 // fence info string, and refractor uses the same shape as a token alias
@@ -101,10 +102,15 @@ export const articleSanitizeSchema: Schema = {
     // carousel component. Only that one literal name gets through, and the
     // rules behind it live in `article-markdown.css` — an author writing the
     // class by hand gets the same wrapper, not a lever on page layout.
+    //
+    // `data-interactive` is the marker on an `:::interactive` block's wrapper,
+    // and only with a slug for a value. A hand-written one mounts a registered
+    // block, which is all the directive does anyway.
     div: [
       ...(defaultSchema.attributes?.div ?? []),
       "align",
       ["className", GALLERY_CLASS],
+      [INTERACTIVE_PROPERTY, INTERACTIVE_NAME],
     ],
     img: [
       ...(defaultSchema.attributes?.img ?? []),

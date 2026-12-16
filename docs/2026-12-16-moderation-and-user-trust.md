@@ -3,8 +3,9 @@
 The first article by a stranger was posted by a bot, and nobody was told. Today
 the only checks are a boolean `User.article_trust` (default `True`, so the bot's
 article went straight out) and Django admin actions. This design replaces the
-boolean with three trust levels, adds a moderator role, a review queue, and
-pages to work the queue.
+boolean with three trust levels, adds a moderator role, a review queue, pages
+to work the queue, and a content view where a moderator can find anything
+already live or already decided and change the decision.
 
 Status: design, not started. It becomes an OpenSpec change when work begins.
 
@@ -70,7 +71,8 @@ ModerationItem
   created_at
 ```
 
-At most one open item per subject.
+At most one open item per subject. A subject can have many resolved items: the
+rows are also the decision history.
 
 Items are created in the service layer, not by signals, at the three publish
 points that already exist:
@@ -91,14 +93,29 @@ accepted, as article fan-out already does.
 
 ### Accept and reject
 
-`HANDLERS.moderation.accept(item, moderator)` and
-`reject(item, moderator, note, distrust_author)`:
+Decisions are made on the subject, not on the item, so they work for content
+that never had an item (a `trusted` author, or anything published before this
+change) and for content that was decided before:
 
-| Subject | Accept | Reject |
-|---------|--------|--------|
-| Article | `pending` → `approved` via `set_global_visibility`; `auto` stays `auto` | → `demoted` |
-| Discussion | → `visible`, send held notifications | → `rejected` |
-| Project | → `approved`, stamps `approved_by`, sends the approval email | → `rejected` with `rejection_reason=note` |
+`HANDLERS.moderation.accept(subject, moderator)` and
+`reject(subject, moderator, note, distrust_author)`.
+
+Each call resolves the open item if there is one. If there is none it writes a
+new item that is already resolved, with reason `moderator_action`. Either way
+every decision leaves a row saying who, when and why.
+
+| Subject | Accept, from | Reject, from |
+|---------|--------------|--------------|
+| Article | `pending` or `demoted` → `approved`; `auto` stays `auto` | `auto`, `pending` or `approved` → `demoted` |
+| Discussion | `pending` or `rejected` → `visible` | `visible` or `pending` → `rejected` |
+| Project | `pending` or `rejected` → `approved`, stamps `approved_by` | `pending` or `approved` → `rejected` with `rejection_reason=note` |
+
+Side effects fire once, on the first acceptance only: the project approval
+email, article fan-out to followers, held discussion notifications. Accepting
+again after a reject does not resend them.
+
+Feed entries need no extra work: `FeedEvent.renderable()` re-checks the
+subject's visibility, so an entry drops out on reject and returns on accept.
 
 Project approve and reject move out of `ProjectAdmin` into
 `HANDLERS.project.approve` / `reject`, and the admin actions call them. This
@@ -106,6 +123,35 @@ fixes the silent bulk reject.
 
 `distrust_author=true` on reject sets the author to `distrusted` in the same
 transaction. That is the one-click answer to the bot case.
+
+### Content view
+
+The queue shows only what is waiting. The content view shows everything that
+has been published or submitted, whether or not it was ever queued: articles
+with `state=published`, all discussions, projects in any status except `draft`.
+Drafts are never listed.
+
+It is a query over the three content tables, not over `ModerationItem`. Filters:
+type, author, text search on title and body, and state:
+
+| State filter | Shows |
+|--------------|-------|
+| Live | Visible to the public now |
+| Hidden | Pending or rejected |
+| Edited since review | Live, and `content_edited_at` is later than the last decision |
+
+Each row shows the last decision (who, when, note) or "never reviewed", and has
+the same Accept and Reject buttons as the queue.
+
+**Edits.** "Edited since review" needs a timestamp that only the author's edits
+move. `updated_at` will not do: it is `auto_now` on all three models, so the
+moderation save itself bumps it. Add `content_edited_at` to `Article`,
+`Discussion` and `Project`, set in the owner-facing update handlers only.
+
+This does not re-queue or email on edit. It gives a moderator one filter that
+lists what changed after it was last looked at. Content that was never reviewed
+(a `trusted` author's) is not in that filter; sort the Live list by
+`content_edited_at` to see those.
 
 ### Email
 
@@ -126,15 +172,20 @@ New router `api/routers/moderation.py`. All routes need a moderator.
 
 | Route | Does |
 |-------|------|
-| `GET /api/moderation/items?queue=flagged\|recent\|resolved` | Paged list. `flagged` = open items whose subject is hidden; `recent` = open items whose subject is live |
-| `POST /api/moderation/items/{id}/accept` | Accept |
-| `POST /api/moderation/items/{id}/reject` | Body: `note`, `distrust_author` |
+| `GET /api/moderation/items?queue=flagged\|recent\|resolved` | Paged queue. `flagged` = open items whose subject is hidden; `recent` = open items whose subject is live |
+| `GET /api/moderation/content?type=&state=&author=&q=` | Paged content view, newest `content_edited_at` first |
+| `POST /api/moderation/{type}/{id}/accept` | Accept. `type` is `article`, `discussion` or `project` |
+| `POST /api/moderation/{type}/{id}/reject` | Body: `note`, `distrust_author` |
+| `GET /api/moderation/{type}/{id}/history` | The subject's resolved items, newest first |
 | `GET /api/moderation/users?q=` | Search users; returns trust level and open-item count |
 | `PUT /api/moderation/users/{id}/trust` | Body: `trust_level` |
 
-Each item in the list carries enough to judge it without opening it: subject
-type, title or first 300 characters, link, author name, author trust level,
-author join date. Changing the API means regenerating `backend-openapi.json`.
+Accept and reject are keyed by subject so the queue and the content view share
+them.
+
+Queue and content rows have the same shape and carry enough to judge a subject
+without opening it: type, title or first 300 characters, link, current state,
+author name, author trust level, author join date, last decision. Changing the API means regenerating `backend-openapi.json`.
 
 ## Web UI
 
@@ -145,6 +196,9 @@ author join date. Changing the API means regenerating `backend-openapi.json`.
   Accept and Reject buttons. Reject opens a `Dialog` with a note field and a
   "Also distrust this author" checkbox. The author's name opens a small panel
   with a trust-level select, so trust can be changed without leaving the queue.
+- **`/moderation/content`.** The content view: filters on top, the same row
+  component and the same Reject dialog. A row expands to show its decision
+  history.
 - **`/moderation/users`.** Search box and a list with the same trust-level select.
 - **Guard.** `useRequireModerator`, built on `useRequireAuth`; non-moderators get
   the not-found page. This only hides the pages. The API is the real check.
@@ -157,9 +211,9 @@ There is no row-action list in the UI yet, so the queue row is a new component.
 ## Not in this change
 
 - Reports from ordinary users ("flag this post").
-- Re-review when accepted content is edited. An `assumed` author can publish
-  something harmless and edit it later; so can a project owner after approval.
-  Known hole, same as today.
+- Automatic re-review when accepted content is edited. An edit does not hide the
+  content, re-queue it or send an email. The "Edited since review" filter is how
+  a moderator finds such edits.
 - Tag suggestions, avatars, profile text.
 - Deactivating accounts from the moderation pages. `is_active` stays in Django
   admin.
@@ -178,8 +232,9 @@ bots before they reach the queue.
 
 1. Should `trusted` authors skip project approval too? This design says no.
 2. One email per item, or a daily digest once volume grows?
-3. Should rejecting an article also retire its feed event explicitly, or is the
-   existing visibility check in `FeedEvent.renderable()` enough?
+3. Should an edit by an `assumed` author open a new Recent item and email
+   moderators? The content view makes edits findable; this would make them
+   pushed. Not in this design.
 
 ## Build order
 
@@ -187,7 +242,10 @@ bots before they reach the queue.
    updates `openspec/specs/articles`, `author-articles`, `user-following`.
 2. `moderators` group, `require_moderator`, `is_moderator` in `/me`.
 3. `ModerationItem`, hooks for articles and projects, moderator email.
-4. Moderation API and pages, menu item.
-5. `Discussion.moderation_state` and the discussion hook.
+4. Moderation API, queue and users pages, menu item.
+5. `content_edited_at`, the content endpoint and `/moderation/content`.
+6. `Discussion.moderation_state` and the discussion hook.
 
-Steps 1 to 4 cover the bot-article case. Step 5 can ship after.
+Steps 1 to 4 cover the bot-article case. Steps 5 and 6 can ship after, in
+either order; until step 6 the content view lists discussions but cannot hide
+them.

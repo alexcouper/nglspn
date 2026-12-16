@@ -83,18 +83,23 @@ A partial unique constraint SHALL enforce uniqueness of `(project, slug)` where 
 - **WHEN** an Article is saved with a non-null `project` and a null `channel`
 - **THEN** the save SHALL be rejected
 
-### Requirement: User `article_trust` flag
+### Requirement: User `trust_level`
 
-The User model SHALL include a non-null `article_trust` BooleanField with `default=True`. The field SHALL be admin-editable only — no public API exposes a way to toggle it.
+The User model SHALL include a non-null `trust_level` with one of three values, `default="assumed"`:
+- `distrusted` — the user's published Articles are held for review before global rendering.
+- `assumed` — the default for every user. Published Articles render globally at once.
+- `trusted` — published Articles render globally at once.
 
-#### Scenario: New user defaults to trusted
+For article visibility `assumed` and `trusted` behave the same. The field SHALL be admin-editable only — no public API exposes or toggles it.
+
+#### Scenario: New user defaults to assumed
 - **WHEN** a new User row is created
-- **THEN** `article_trust` SHALL be `True`
+- **THEN** `trust_level` SHALL be `assumed`
 
-#### Scenario: Admin can revoke trust
-- **GIVEN** a User with `article_trust = True`
-- **WHEN** an admin updates the User in Django admin and sets `article_trust = False`
-- **THEN** the row's `article_trust` SHALL be `False`
+#### Scenario: Admin can distrust a user
+- **GIVEN** a User with `trust_level = assumed`
+- **WHEN** an admin updates the User in Django admin and sets `trust_level = distrusted`
+- **THEN** the row's `trust_level` SHALL be `distrusted`
 
 ### Requirement: Publish an internal article
 
@@ -162,13 +167,13 @@ Editing `published_at` on an already-published Article SHALL NEVER fire notifica
 
 ### Requirement: Approval flow for internal articles
 
-When an internal Article is published, the system SHALL set `global_visibility = auto` if `author.article_trust = True`, and `global_visibility = pending` if `author.article_trust = False`.
+When an internal Article is published, the system SHALL set `global_visibility = auto` if `author.trust_level` is `assumed` or `trusted`, and `global_visibility = pending` if it is `distrusted`.
 
-Flipping `author.article_trust` after publish SHALL NOT retroactively change the `global_visibility` of already-published Articles. Admin SHALL be able to set `global_visibility` to any of `auto`, `pending`, `approved`, `demoted` on any individual Article at any time.
+Changing `author.trust_level` after publish SHALL NOT retroactively change the `global_visibility` of already-published Articles. Admin SHALL be able to set `global_visibility` to any of `auto`, `pending`, `approved`, `demoted` on any individual Article at any time.
 
 The four states have these semantics:
-- `auto` — assigned automatically because the author had `article_trust = True` at publish time. No admin action recorded.
-- `pending` — awaiting admin review. Author was untrusted at publish time, or (Phase 6) the article came from an unapproved external feed.
+- `auto` — assigned automatically because the author was `assumed` or `trusted` at publish time. No admin action recorded.
+- `pending` — awaiting admin review. Author was `distrusted` at publish time, or (Phase 6) the article came from an unapproved external feed.
 - `approved` — admin explicitly reviewed the article and approved it for global rendering. Distinct from `auto` so the audit trail records that an admin made the decision.
 - `demoted` — admin pulled the article out of global rendering. Retained locally.
 
@@ -176,14 +181,14 @@ An Article SHALL expose a derived `is_globally_visible` property that returns `T
 
 When an admin transitions a `pending` article via the "approve" action, the resulting state SHALL be `approved` (not `auto`) so the audit trail preserves the admin review.
 
-#### Scenario: Trusted author auto-approved
-- **GIVEN** a User U with `article_trust = True`
+#### Scenario: Assumed or trusted author auto-approved
+- **GIVEN** a User U with `trust_level` of `assumed` or `trusted`
 - **WHEN** U publishes an internal Article A
 - **THEN** A's `global_visibility` SHALL be `auto`
 - **AND** A's `is_globally_visible` SHALL be `True`
 
-#### Scenario: Untrusted author goes to pending
-- **GIVEN** a User U with `article_trust = False`
+#### Scenario: Distrusted author goes to pending
+- **GIVEN** a User U with `trust_level = distrusted`
 - **WHEN** U publishes an internal Article A
 - **THEN** A's `global_visibility` SHALL be `pending`
 - **AND** A's `is_globally_visible` SHALL be `False`
@@ -205,9 +210,9 @@ When an admin transitions a `pending` article via the "approve" action, the resu
 - **WHEN** an admin sets `global_visibility = demoted`
 - **THEN** A's `is_globally_visible` SHALL be `False`
 
-#### Scenario: Trust flag flip does not affect existing articles
-- **GIVEN** a User U with `article_trust = True` and one published Article A with `global_visibility = auto`
-- **WHEN** an admin flips U's `article_trust` to `False`
+#### Scenario: Distrusting an author does not affect existing articles
+- **GIVEN** a User U with `trust_level = assumed` and one published Article A with `global_visibility = auto`
+- **WHEN** an admin sets U's `trust_level` to `distrusted`
 - **THEN** A's `global_visibility` SHALL remain `auto`
 
 ### Requirement: Read paths gate on `is_globally_visible`
@@ -263,12 +268,12 @@ Publishing an Article SHALL enqueue the notification fan-out only when the Artic
 
 `set_global_visibility` SHALL enqueue the fan-out when it moves a published Article from a non-visible state into `auto` or `approved`, and SHALL stamp `approved_at` with that moment.
 
-The backdating suppression SHALL be measured against `approved_at` — when the Article became visible to everyone — and never against `published_at`. The two agree on a straight publish by a trusted author and nowhere else: an Article held for review accumulates an old `published_at` by waiting in the queue, so measuring against it suppressed the fan-out for every Article an admin took longer than a minute to approve. An import that should notify nobody arrives already visible and carries a backdated `approved_at` from the publish path.
+The backdating suppression SHALL be measured against `approved_at` — when the Article became visible to everyone — and never against `published_at`. The two agree on a straight publish by an `assumed` or `trusted` author and nowhere else: an Article held for review accumulates an old `published_at` by waiting in the queue, so measuring against it suppressed the fan-out for every Article an admin took longer than a minute to approve. An import that should notify nobody arrives already visible and carries a backdated `approved_at` from the publish path.
 
 The fan-out SHALL remain safe to re-run: it creates notifications with `get_or_create` per `(recipient, article)`, so a demote followed by a second approval delivers nothing twice.
 
 #### Scenario: Publishing an article awaiting review notifies nobody
-- **GIVEN** a User U with `article_trust = False`, and followers on the channel U is publishing into
+- **GIVEN** a User U with `trust_level = distrusted`, and followers on the channel U is publishing into
 - **WHEN** U publishes an internal Article A
 - **THEN** no fan-out task SHALL be enqueued
 

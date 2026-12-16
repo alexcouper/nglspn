@@ -4,6 +4,7 @@ import pytest
 
 from apps.articles.models import ArticleGlobalVisibility
 from apps.feed.models import FeedEvent
+from apps.users.models import TrustLevel
 from services import HANDLERS
 from tests.factories import AuthorArticleFactory, UserFactory
 
@@ -33,7 +34,7 @@ class TestAuthorOwnedEntry:
         assert renderable_article_ids() == set()
 
     def test_an_untrusted_authors_article_waits_for_approval(self):
-        author = UserFactory(article_trust=False)
+        author = UserFactory(trust_level=TrustLevel.DISTRUSTED)
         article = HANDLERS.articles.publish(AuthorArticleFactory(author=author).id)
 
         assert renderable_article_ids() == set()

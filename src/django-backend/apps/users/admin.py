@@ -23,6 +23,7 @@ class UserAdmin(BaseUserAdmin):
         "is_active",
         "is_staff",
         "is_superuser",
+        "trust_level",
         "discussion_email_frequency",
         "article_email_frequency",
         "created_at",
@@ -46,13 +47,15 @@ class UserAdmin(BaseUserAdmin):
         ),
         (_("Privacy"), {"fields": ("opt_in_to_external_promotions",)}),
         (
-            _("Articles"),
+            _("Trust"),
             {
-                "fields": ("article_trust",),
+                "fields": ("trust_level",),
                 "description": _(
-                    "When unchecked, this user's published articles render "
-                    "locally on their project page but stay out of global "
-                    "surfaces until an admin approves each one."
+                    "Distrusted: published articles render locally on their "
+                    "project page but stay out of global surfaces until an "
+                    "admin approves each one. Assumed and trusted: published "
+                    "articles go out at once. A change applies only to what "
+                    "the user publishes afterwards."
                 ),
             },
         ),

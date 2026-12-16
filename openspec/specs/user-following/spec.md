@@ -106,12 +106,12 @@ When an author-owned article becomes globally visible, every user with a followe
 
 #### Scenario: Followers are notified
 - **GIVEN** V and W follow U and have followed-channel rows for U's channel
-- **WHEN** U, a trusted author, publishes an author-owned article
+- **WHEN** U, an author whose `trust_level` is `assumed` or `trusted`, publishes an author-owned article
 - **THEN** V and W SHALL each have one unread notification for it
 - **AND** U SHALL have none
 
-#### Scenario: Untrusted author's article waits for approval
-- **GIVEN** V follows U, and U's `article_trust` is false
+#### Scenario: Distrusted author's article waits for approval
+- **GIVEN** V follows U, and U's `trust_level` is `distrusted`
 - **WHEN** U publishes an author-owned article
 - **THEN** V SHALL receive nothing until an administrator approves it
 - **AND** on approval V SHALL receive one notification

@@ -16,6 +16,7 @@ from apps.articles.models import (
 from apps.articles.slugs import assign_unique_article_slug
 from apps.follows.models import PERSONAL_CHANNEL_NAME, Channel
 from apps.projects.models import Image
+from apps.users.models import TrustLevel
 from services.articles import crop
 from services.articles.django_impl.query import article_detail_queryset
 from services.articles.exceptions import (
@@ -73,12 +74,12 @@ def _enqueue_fan_out(article: Article) -> None:
 def _resolve_visibility_on_publish(article: Article) -> str:
     if article.source == ArticleSource.EXTERNAL:
         # Phase 6 governance: external articles route via feed approval state,
-        # not the author's trust flag (the author may not even be a User).
+        # not the author's trust level (the author may not even be a User).
         # Until Phase 6 lands, this branch is unreachable from the API path.
         return ArticleGlobalVisibility.PENDING
-    if article.author and article.author.article_trust:
-        return ArticleGlobalVisibility.AUTO
-    return ArticleGlobalVisibility.PENDING
+    if article.author is None or article.author.trust_level == TrustLevel.DISTRUSTED:
+        return ArticleGlobalVisibility.PENDING
+    return ArticleGlobalVisibility.AUTO
 
 
 class DjangoArticleHandler(ArticleHandlerInterface):

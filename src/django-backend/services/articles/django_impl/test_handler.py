@@ -21,7 +21,7 @@ from apps.articles.models import (
 from apps.follows.models import Follow, FollowedChannel
 from apps.notifications.models import Notification
 from apps.projects.models import Image, UploadStatus
-from apps.users.models import ArticleEmailFrequency
+from apps.users.models import ArticleEmailFrequency, TrustLevel
 from services.articles.crop import CARD_RATIO
 from services.articles.django_impl.handler import DjangoArticleHandler
 from services.articles.exceptions import (
@@ -294,22 +294,23 @@ class TestPublish:
         assert published.state == ArticleState.PUBLISHED
         assert published.listing_image_id is None
 
-    def test_trusted_author_gets_auto_visibility(self):
-        author = UserFactory(article_trust=True)
-        project = ProjectFactory(owner=author)
-        article = ArticleFactory(project=project, author=author)
+    def _publish_as(self, trust_level):
+        author = UserFactory(trust_level=trust_level)
+        article = ArticleFactory(project=ProjectFactory(owner=author), author=author)
+        return self.handler.publish(article.id)
 
-        result = self.handler.publish(article.id)
+    def test_new_user_defaults_to_assumed_trust(self):
+        assert UserFactory().trust_level == TrustLevel.ASSUMED
+
+    @pytest.mark.parametrize("trust_level", [TrustLevel.ASSUMED, TrustLevel.TRUSTED])
+    def test_assumed_and_trusted_authors_get_auto_visibility(self, trust_level):
+        result = self._publish_as(trust_level)
 
         assert result.global_visibility == ArticleGlobalVisibility.AUTO
         assert result.is_globally_visible is True
 
-    def test_untrusted_author_lands_in_pending(self):
-        author = UserFactory(article_trust=False)
-        project = ProjectFactory(owner=author)
-        article = ArticleFactory(project=project, author=author)
-
-        result = self.handler.publish(article.id)
+    def test_distrusted_author_lands_in_pending(self):
+        result = self._publish_as(TrustLevel.DISTRUSTED)
 
         assert result.global_visibility == ArticleGlobalVisibility.PENDING
         assert result.is_globally_visible is False
@@ -380,7 +381,7 @@ class TestPublish:
 
     def test_publish_awaiting_review_enqueues_nothing(self):
         """A follower notified now would land on a 404 until an admin approves."""
-        author = UserFactory(article_trust=False)
+        author = UserFactory(trust_level=TrustLevel.DISTRUSTED)
         article = ArticleFactory(project=ProjectFactory(owner=author), author=author)
 
         with _patched_enqueue() as enqueue:
@@ -444,7 +445,7 @@ class TestSetGlobalVisibility:
         self.handler = DjangoArticleHandler()
 
     def test_pending_to_approved(self):
-        author = UserFactory(article_trust=False)
+        author = UserFactory(trust_level=TrustLevel.DISTRUSTED)
         project = ProjectFactory(owner=author)
         article = ArticleFactory(project=project, author=author)
         self.handler.publish(article.id)
@@ -500,7 +501,7 @@ class TestFanOutOnApproval:
         self.handler = DjangoArticleHandler()
 
     def _publish_awaiting_review(self) -> Article:
-        author = UserFactory(article_trust=False)
+        author = UserFactory(trust_level=TrustLevel.DISTRUSTED)
         article = ArticleFactory(project=ProjectFactory(owner=author), author=author)
         with _patched_enqueue():
             return self.handler.publish(article.id)
@@ -591,7 +592,7 @@ class TestFanOutOnApproval:
         publish path, where its old `approved_at` is set — see
         `TestPublishFanOut.test_backdated_publish_enqueues_nothing`.
         """
-        author = UserFactory(article_trust=False)
+        author = UserFactory(trust_level=TrustLevel.DISTRUSTED)
         article = ArticleFactory(project=ProjectFactory(owner=author), author=author)
         with _patched_enqueue():
             self.handler.publish(
@@ -609,7 +610,7 @@ class TestFanOutOnApproval:
         """The fan-out is idempotent per (recipient, article), so a demote and a
         second approval must not deliver the article twice.
         """
-        author = UserFactory(article_trust=False)
+        author = UserFactory(trust_level=TrustLevel.DISTRUSTED)
         project = ProjectFactory(owner=author)
         channel = ChannelFactory(project=project, name="Updates")
         follower = UserFactory()
@@ -632,12 +633,12 @@ class TestFanOutOnApproval:
 
 
 @pytest.mark.django_db
-class TestTrustFlagAndExistingArticles:
+class TestTrustLevelAndExistingArticles:
     def setup_method(self):
         self.handler = DjangoArticleHandler()
 
-    def test_flipping_trust_does_not_change_existing_articles(self):
-        author = UserFactory(article_trust=True)
+    def test_distrusting_an_author_does_not_change_existing_articles(self):
+        author = UserFactory(trust_level=TrustLevel.ASSUMED)
         project = ProjectFactory(owner=author)
         article = ArticleFactory(project=project, author=author)
         self.handler.publish(article.id)
@@ -646,8 +647,8 @@ class TestTrustFlagAndExistingArticles:
             == ArticleGlobalVisibility.AUTO
         )
 
-        author.article_trust = False
-        author.save(update_fields=["article_trust"])
+        author.trust_level = TrustLevel.DISTRUSTED
+        author.save(update_fields=["trust_level"])
 
         assert (
             Article.objects.get(pk=article.id).global_visibility

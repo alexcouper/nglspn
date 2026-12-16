@@ -8,6 +8,7 @@ from django.utils import timezone
 from apps.articles.models import ArticleGlobalVisibility, ArticleState
 from apps.feed.models import FeedEvent, FeedEventKind
 from apps.projects.models import ProjectStatus
+from apps.users.models import TrustLevel
 from services import HANDLERS
 from services.feed.django_impl.query import MAX_PAGE_SIZE
 from tests.factories import (
@@ -41,7 +42,7 @@ def article_awaiting_review(*, title="Held back"):
     """What an untrusted author's publish produces: published, but `pending`."""
     article = ArticleFactory(
         project=approved_project(),
-        author=UserFactory(article_trust=False),
+        author=UserFactory(trust_level=TrustLevel.DISTRUSTED),
         state=ArticleState.DRAFT,
         title=title,
     )

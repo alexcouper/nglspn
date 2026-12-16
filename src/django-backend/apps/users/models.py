@@ -26,6 +26,12 @@ class ArticleEmailFrequency(models.TextChoices):
     NEVER = "never", "Never"
 
 
+class TrustLevel(models.TextChoices):
+    DISTRUSTED = "distrusted", "Distrusted"
+    ASSUMED = "assumed", "Assumed"
+    TRUSTED = "trusted", "Trusted"
+
+
 class UserManager(BaseUserManager["User"]):
     def create_user(
         self,
@@ -80,7 +86,11 @@ class User(AbstractBaseUser, PermissionsMixin):
     is_staff = models.BooleanField(default=False)
     is_system_user = models.BooleanField(default=False)
     opt_in_to_external_promotions = models.BooleanField(default=True)
-    article_trust = models.BooleanField(default=True)
+    trust_level = models.CharField(
+        max_length=20,
+        choices=TrustLevel.choices,
+        default=TrustLevel.ASSUMED,
+    )
     discussion_email_frequency = models.CharField(
         max_length=20,
         choices=DiscussionEmailFrequency.choices,

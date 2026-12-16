@@ -1,4 +1,5 @@
 from ninja import Schema
+from pydantic import Field
 
 
 class Token(Schema):
@@ -59,3 +60,12 @@ class ResetPasswordRequest(Schema):
 
 class ResetPasswordResponse(Schema):
     message: str
+
+
+class KenniStartResponse(Schema):
+    authorize_url: str
+
+
+class KenniCallbackRequest(Schema):
+    code: str = Field(min_length=1, max_length=2048)
+    state: str = Field(min_length=1, max_length=64)

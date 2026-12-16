@@ -31,6 +31,8 @@ from api.schemas.auth import (
     ForgotPasswordVerifyError,
     ForgotPasswordVerifyRequest,
     ForgotPasswordVerifyResponse,
+    KenniCallbackRequest,
+    KenniStartResponse,
     LoginRequest,
     ResendVerificationResponse,
     ResetPasswordRequest,
@@ -49,6 +51,13 @@ from api.schemas.user import (
 )
 from api.tasks import email as email_tasks
 from services import HANDLERS, REPO
+from services.identity.exceptions import (
+    AlreadyIdentityVerifiedError,
+    IdentityVerificationError,
+    KenniDisabledError,
+    KennitalaTakenError,
+    KenniUnavailableError,
+)
 from services.images.exceptions import ImageError
 from services.images.handler_interface import FileMeta
 from services.users.exceptions import (
@@ -417,6 +426,91 @@ def resend_verification(
     except Exception:
         logger.exception("Failed to send verification email")
         return 400, Error(detail="Failed to send verification email")
+
+
+# ----------------------------------------------------------------------
+# Identity verification with Kenni. `start` hands the browser the URL to
+# log in at; Kenni sends it back to a web-ui page, which posts the code and
+# state to `callback`. See docs/2026-12-16-kenni-identity-verification.md.
+# ----------------------------------------------------------------------
+
+KENNI_UNAVAILABLE = "Kenni is not responding. Please try again in a moment."
+
+
+@router.post(
+    "/kenni/start",
+    response={
+        200: KenniStartResponse,
+        400: Error,
+        401: Error,
+        404: Error,
+        429: Error,
+        503: Error,
+    },
+    auth=auth,
+    tags=["Authentication"],
+)
+def start_kenni_verification(
+    request: HttpRequest,
+) -> KenniStartResponse | tuple[int, Error] | JsonResponse:
+    rate_limit_response = check_rate_limit(request, "kenni_start", "5/m")
+    if rate_limit_response:
+        return rate_limit_response
+
+    try:
+        url = HANDLERS.identity.start_kenni_verification(request.auth)
+    except KenniDisabledError as exc:
+        return 404, Error(detail=str(exc))
+    except AlreadyIdentityVerifiedError as exc:
+        return 400, Error(detail=str(exc))
+    except KenniUnavailableError:
+        logger.exception("Kenni unavailable on start")
+        return 503, Error(detail=KENNI_UNAVAILABLE)
+    return KenniStartResponse(authorize_url=url)
+
+
+@router.post(
+    "/kenni/callback",
+    response={
+        200: UserResponse,
+        400: Error,
+        401: Error,
+        403: Error,
+        404: Error,
+        409: Error,
+        503: Error,
+    },
+    auth=auth,
+    tags=["Authentication"],
+)
+def complete_kenni_verification(
+    request: HttpRequest,
+    payload: KenniCallbackRequest,
+) -> AbstractUser | tuple[int, Error] | JsonResponse:
+    cross_site_response = reject_cross_site(request)
+    if cross_site_response:
+        return cross_site_response
+
+    try:
+        return HANDLERS.identity.complete_kenni_verification(
+            request.auth, code=payload.code, state=payload.state
+        )
+    except KenniDisabledError as exc:
+        return 404, Error(detail=str(exc))
+    except KennitalaTakenError:
+        return 409, Error(detail="This kennitala already has an account.")
+    except IdentityVerificationError as exc:
+        # The reason is ours to read, not the client's; it never holds the
+        # kennitala.
+        logger.warning(
+            "Kenni verification failed: %s",
+            exc,
+            extra={"user_id": str(request.auth.id)},
+        )
+        return 400, Error(detail="Identity verification failed. Please try again.")
+    except KenniUnavailableError:
+        logger.exception("Kenni unavailable on callback")
+        return 503, Error(detail=KENNI_UNAVAILABLE)
 
 
 RESET_CODE_EXPIRY_MINUTES = 15

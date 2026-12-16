@@ -1,6 +1,10 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.db.models import QuerySet
+from django.http import HttpRequest
 from django.utils.translation import gettext_lazy as _
+
+from services import HANDLERS
 
 from .models import User
 
@@ -11,6 +15,7 @@ class UserAdmin(BaseUserAdmin):
         "email",
         "full_name",
         "is_verified",
+        "identity_verified_by",
         "is_active",
         "is_staff",
         "created_at",
@@ -20,6 +25,7 @@ class UserAdmin(BaseUserAdmin):
     )
     list_filter = (
         "is_verified",
+        "identity_verified_by",
         "is_active",
         "is_staff",
         "is_superuser",
@@ -31,11 +37,24 @@ class UserAdmin(BaseUserAdmin):
     search_fields = ("email", "first_name", "last_name", "kennitala")
     ordering = ("-created_at",)
     filter_horizontal = ("groups", "user_permissions")
-    readonly_fields = ("id", "created_at", "updated_at", "last_login")
+    # Identity fields change only through Kenni or the action below.
+    readonly_fields = (
+        "id",
+        "created_at",
+        "updated_at",
+        "last_login",
+        "identity_verified_at",
+        "identity_verified_by",
+    )
+    actions = ("mark_identity_verified",)
 
     fieldsets = (
         (None, {"fields": ("email", "password")}),
         (_("Personal info"), {"fields": ("first_name", "last_name", "kennitala")}),
+        (
+            _("Identity"),
+            {"fields": ("identity_verified_at", "identity_verified_by")},
+        ),
         (
             _("Email preferences"),
             {
@@ -81,7 +100,7 @@ class UserAdmin(BaseUserAdmin):
             None,
             {
                 "classes": ("wide",),
-                "fields": ("email", "kennitala", "password1", "password2"),
+                "fields": ("email", "password1", "password2"),
             },
         ),
     )
@@ -89,3 +108,10 @@ class UserAdmin(BaseUserAdmin):
     @admin.display(description="Full Name")
     def full_name(self, obj: User) -> str:
         return obj.full_name
+
+    @admin.action(description="Mark identity verified")
+    def mark_identity_verified(
+        self, request: HttpRequest, queryset: QuerySet[User]
+    ) -> None:
+        changed = HANDLERS.identity.mark_verified_by_staff(queryset)
+        self.message_user(request, f"Marked {changed} users identity verified.")

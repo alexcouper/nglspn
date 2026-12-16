@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -305,6 +306,20 @@ EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "True").lower() == "true"
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "noreply@naglasupan.is")
 ADMIN_FROM_EMAIL = os.getenv("ADMIN_FROM_EMAIL", "alex@naglasupan.is")
 FRONTEND_URL = os.getenv("FRONTEND_URL", "https://naglasupan.is")
+
+# Kenni (kenni.is) proves a user's kennitala once, after sign-up. Off while
+# KENNI_ISSUER is unset, so dev, CI and e2e run without it; gunicorn.conf.py
+# refuses to start production without it.
+KENNI_ISSUER = os.getenv("KENNI_ISSUER", "").rstrip("/")
+KENNI_CLIENT_ID = os.getenv("KENNI_CLIENT_ID", "")
+KENNI_CLIENT_SECRET = os.getenv("KENNI_CLIENT_SECRET", "")
+KENNI_REDIRECT_URI = os.getenv("KENNI_REDIRECT_URI", "")
+if KENNI_ISSUER and not all((KENNI_CLIENT_ID, KENNI_CLIENT_SECRET, KENNI_REDIRECT_URI)):
+    msg = (
+        "KENNI_ISSUER is set, so KENNI_CLIENT_ID, KENNI_CLIENT_SECRET and "
+        "KENNI_REDIRECT_URI must be set too."
+    )
+    raise ImproperlyConfigured(msg)
 
 # Logging configuration - JSON format for Grafana/Cockpit filtering
 LOGGING = {

@@ -61,6 +61,7 @@ class UserManager(BaseUserManager["User"]):
         extra_fields.setdefault("is_staff", True)
         extra_fields.setdefault("is_superuser", True)
         extra_fields.setdefault("is_verified", True)
+        extra_fields.setdefault("trust_level", TrustLevel.TRUSTED)
 
         if extra_fields.get("is_staff") is not True:
             msg = "Superuser must have is_staff=True."

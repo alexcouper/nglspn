@@ -178,26 +178,24 @@ The endpoint's authentication and rate-limit policy SHALL match `/new-arrivals`.
 - **WHEN** a client calls `GET /api/projects/recent-tipoffs`
 - **THEN** the response is `200 OK` with an empty array
 
-### Requirement: New-project notification email distinguishes tip-offs
+### Requirement: Moderator notification email distinguishes tip-offs
 
-The notification email sent to staff when a project is submitted SHALL distinguish tip-off projects from self-owned projects:
+The moderator notification email (`send_moderation_notification`, sent to every active moderator when a project's review item opens) SHALL distinguish tip-off projects from self-owned projects:
 
-- The subject SHALL be "New tip-off submitted - Naglasúpan" when `is_community_tipoff = True`, and "New project submitted - Naglasúpan" otherwise.
-- The body SHALL include a single sentence at the top of the project block — "This is a community tip-off — the submitter is not the project's maker." — when `is_community_tipoff = True`. Otherwise the body SHALL render unchanged from prior behaviour.
+- The subject SHALL be "New tip-off submitted: <title> - Naglasúpan" when `is_community_tipoff = True`, and "New project submitted: <title> - Naglasúpan" otherwise.
+- The body SHALL include the sentence "This is a community tip-off — the submitter is not the project's maker." above the project details when `is_community_tipoff = True`, and label the author "Submitted by".
 
-The email handler SHALL pass `is_community_tipoff` into the template context.
-
-#### Scenario: Self-owned submission produces the existing email
+#### Scenario: Self-owned submission
 
 - **WHEN** a self-owned project is submitted
-- **THEN** the notification email subject is "New project submitted - Naglasúpan"
-- **AND** the email body renders without any tip-off explainer line
+- **THEN** the moderator email subject is "New project submitted: <title> - Naglasúpan"
+- **AND** the body has no tip-off line
 
-#### Scenario: Tip-off submission produces the tip-off variant
+#### Scenario: Tip-off submission
 
 - **WHEN** a tip-off project is submitted
-- **THEN** the notification email subject is "New tip-off submitted - Naglasúpan"
-- **AND** the email body includes the line "This is a community tip-off — the submitter is not the project's maker." at the top of the project block
+- **THEN** the moderator email subject is "New tip-off submitted: <title> - Naglasúpan"
+- **AND** the body includes "This is a community tip-off — the submitter is not the project's maker."
 
 ### Requirement: Django admin surfaces tip-off status on the Project list and change pages
 

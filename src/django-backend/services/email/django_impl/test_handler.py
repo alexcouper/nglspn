@@ -3,7 +3,8 @@ from unittest.mock import patch
 import pytest
 
 from apps.emails.models import BroadcastEmailRecipient, SentEmail, SentEmailType
-from apps.projects.models import ContributorRole, ProjectContributor
+from apps.moderation.models import ModerationItem, ModerationReason
+from apps.projects.models import ContributorRole, Project, ProjectContributor
 from services import REPO
 from services.email.django_impl import DjangoEmailHandler
 from tests.factories import (
@@ -12,8 +13,10 @@ from tests.factories import (
     DiscussionFactory,
     NotificationFactory,
     ProjectFactory,
+    PublishedArticleFactory,
     UserFactory,
     make_broadcast_follower,
+    make_moderator,
 )
 
 handler = DjangoEmailHandler()
@@ -133,74 +136,112 @@ class TestSendProjectApprovedEmail:
         assert "Your project has been approved!" not in html_content
 
 
+def queued(subject, reason, author=None) -> ModerationItem:
+    key = "project" if isinstance(subject, Project) else "article"
+    return ModerationItem.objects.create(author=author, reason=reason, **{key: subject})
+
+
+def tipoff_project(**kwargs) -> Project:
+    project = ProjectFactory(**kwargs)
+    # The contributor post-generation recomputes the column; set it after.
+    project.is_community_tipoff = True
+    project.save(update_fields=["is_community_tipoff"])
+    return project
+
+
 @pytest.mark.django_db
-class TestSendNewProjectNotification:
-    def test_sends_to_configured_recipient(self, mailoutbox):
+class TestSendModerationNotification:
+    def test_sends_to_the_moderator(self, mailoutbox):
+        moderator = make_moderator()
         project = ProjectFactory(title="Brand New Idea")
 
-        handler.send_new_project_notification(project, "admin@example.com")
+        handler.send_moderation_notification(
+            queued(project, ModerationReason.PROJECT_REVIEW), moderator
+        )
 
         assert len(mailoutbox) == 1
+        assert mailoutbox[0].to == [moderator.email]
+
+    def test_names_the_title_author_and_reason(self, mailoutbox):
+        author = UserFactory(first_name="Anna", last_name="Jónsdóttir")
+        article = PublishedArticleFactory(title="Kaupið núna")
+
+        handler.send_moderation_notification(
+            queued(article, ModerationReason.DISTRUSTED_AUTHOR, author),
+            make_moderator(),
+        )
+
         email = mailoutbox[0]
-        assert email.to == ["admin@example.com"]
-        assert "Brand New Idea" in email.subject
-        assert "Brand New Idea" in email.body
-
-    def test_includes_owner_in_body(self, mailoutbox):
-        owner = UserFactory(first_name="Anna", last_name="Jónsdóttir")
-        project = ProjectFactory(title="Hugmynd", owner=owner)
-
-        handler.send_new_project_notification(project, "admin@example.com")
-
-        email = mailoutbox[0]
+        assert email.subject == "Article held for review: Kaupið núna - Naglasúpan"
         assert "Anna Jónsdóttir" in email.body
-        assert owner.email in email.body
+        assert author.email in email.body
+        assert "distrusted" in email.body
 
-    def test_has_html_and_text_parts(self, mailoutbox):
-        project = ProjectFactory(title="HTML Check")
+    def test_a_live_article_from_an_assumed_author_reads_as_new(self, mailoutbox):
+        article = PublishedArticleFactory(title="Hello")
 
-        handler.send_new_project_notification(project, "admin@example.com")
+        handler.send_moderation_notification(
+            queued(article, ModerationReason.NEW_CONTENT), make_moderator()
+        )
+
+        assert mailoutbox[0].subject == "New article to review: Hello - Naglasúpan"
+        assert "already live" in mailoutbox[0].body
+
+    def test_links_to_the_moderation_queue(self, mailoutbox, settings):
+        settings.FRONTEND_URL = "https://naglasupan.test"
+
+        handler.send_moderation_notification(
+            queued(ProjectFactory(), ModerationReason.PROJECT_REVIEW),
+            make_moderator(),
+        )
 
         email = mailoutbox[0]
-        assert len(email.alternatives) == 1
+        assert "https://naglasupan.test/moderation" in email.body
         html, mime = email.alternatives[0]
         assert mime == "text/html"
-        assert "HTML Check" in html
+        assert "https://naglasupan.test/moderation" in html
 
-    def test_logs_sent_email(self):
-        project = ProjectFactory(title="Logged")
-
-        handler.send_new_project_notification(project, "admin@example.com")
-
-        logged = SentEmail.objects.get(to_email="admin@example.com")
-        assert logged.email_type == SentEmailType.NEW_PROJECT_NOTIFICATION
-        assert logged.success is True
-        assert logged.recipient is None
-
-    def test_self_owned_subject_and_body_unchanged(self, mailoutbox):
+    def test_self_owned_project_has_no_tipoff_line(self, mailoutbox):
         project = ProjectFactory(title="My Own Thing")
 
-        handler.send_new_project_notification(project, "admin@example.com")
+        handler.send_moderation_notification(
+            queued(project, ModerationReason.PROJECT_REVIEW), make_moderator()
+        )
 
         email = mailoutbox[0]
         assert email.subject == "New project submitted: My Own Thing - Naglasúpan"
         html, _ = email.alternatives[0]
         assert "community tip-off" not in html
 
-    def test_tipoff_subject_branches_and_body_includes_explainer(self, mailoutbox):
-        project = ProjectFactory(title="Spotted Thing", is_community_tipoff=True)
-        # ProjectFactory's contributor postgen would recompute the column; we
-        # set it explicitly after creation to keep this test focused on the
-        # email branching, not the contributor wiring.
-        project.is_community_tipoff = True
-        project.save(update_fields=["is_community_tipoff"])
+    def test_tipoff_project_says_so_in_subject_and_body(self, mailoutbox):
+        project = tipoff_project(title="Spotted Thing")
 
-        handler.send_new_project_notification(project, "admin@example.com")
+        handler.send_moderation_notification(
+            queued(project, ModerationReason.PROJECT_REVIEW), make_moderator()
+        )
 
         email = mailoutbox[0]
         assert email.subject == "New tip-off submitted: Spotted Thing - Naglasúpan"
+        tipoff_line = (
+            "This is a community tip-off — the submitter is not the project's maker."
+        )
+        assert tipoff_line in email.body
         html, _ = email.alternatives[0]
         assert "community tip-off" in html
+
+    def test_logs_the_sent_email(self):
+        moderator = make_moderator()
+        project = ProjectFactory()
+
+        handler.send_moderation_notification(
+            queued(project, ModerationReason.PROJECT_REVIEW), moderator
+        )
+
+        logged = SentEmail.objects.get(to_email=moderator.email)
+        assert logged.email_type == SentEmailType.MODERATION_NOTIFICATION
+        assert logged.recipient == moderator
+        assert logged.project == project
+        assert logged.success is True
 
 
 @pytest.mark.django_db

@@ -52,6 +52,15 @@ class ProjectHandlerInterface(ABC):
     def publish(self, project_id: UUID, owner_id: UUID) -> Project: ...
 
     @abstractmethod
+    def approve(self, project_id: UUID, approved_by_id: UUID) -> Project:
+        """Pending or rejected → approved. Emails the owners on the first
+        approval only. Moderators reach this through `HANDLERS.moderation`."""
+
+    @abstractmethod
+    def reject(self, project_id: UUID, reason: str = "") -> Project:
+        """Pending or approved → rejected, recording `reason` for the owners."""
+
+    @abstractmethod
     def enter_competition(
         self, project_id: UUID, competition_id: UUID, user_id: UUID
     ) -> Project: ...

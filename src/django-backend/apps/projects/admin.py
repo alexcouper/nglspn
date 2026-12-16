@@ -15,9 +15,10 @@ from django.utils.safestring import mark_safe
 
 from api.tasks import email as email_tasks
 from apps.emails.models import SentEmail, SentEmailType
-from services import REPO
+from services import HANDLERS, REPO
 from services.email import EMAIL_LOGO_URL
 from services.email.django_impl import render_email
+from services.moderation.exceptions import NotModeratableError
 
 from .models import (
     Competition,
@@ -36,6 +37,8 @@ from .models import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from django.utils.safestring import SafeString
 
     from services.review.query_interface import CompetitionTally
@@ -274,10 +277,26 @@ class ProjectAdmin(admin.ModelAdmin):
         form: Any,
         change: bool,  # noqa: FBT001
     ) -> None:
-        if change and obj.status == ProjectStatus.APPROVED and not obj.approved_at:
-            obj.approved_at = timezone.now()
-            obj.approved_by = request.user
+        # Picking Approved or Rejected in the form is a moderation decision.
+        # The other fields save as typed; the status goes through the handler
+        # so the decision is recorded and the approval email goes out.
+        decision = None
+        if change and "status" in form.changed_data:
+            if obj.status == ProjectStatus.APPROVED:
+                decision = "accept"
+            elif obj.status == ProjectStatus.REJECTED:
+                decision = "reject"
+        if decision is not None:
+            obj.status = form.initial["status"]
         super().save_model(request, obj, form, change)
+        try:
+            if decision == "accept":
+                HANDLERS.moderation.accept(obj, request.user)
+            elif decision == "reject":
+                note = form.cleaned_data.get("rejection_reason") or ""
+                HANDLERS.moderation.reject(obj, request.user, note)
+        except NotModeratableError as exc:
+            self.message_user(request, str(exc), level=messages.ERROR)
 
     list_editable = ("is_featured",)
 
@@ -322,36 +341,66 @@ class ProjectAdmin(admin.ModelAdmin):
         request: HttpRequest,
         queryset: QuerySet[Project],
     ) -> None:
-        pending = list(
-            queryset.filter(status=ProjectStatus.PENDING).select_related("creator")
+        decided = self._decide(
+            request,
+            queryset,
+            lambda project: HANDLERS.moderation.accept(project, request.user),
         )
-        # Saved one by one rather than with queryset.update(): the feed is
-        # appended from a post_save signal, which a bulk UPDATE never fires.
-        approved_at = timezone.now()
-        for project in pending:
-            project.status = ProjectStatus.APPROVED
-            project.approved_by = request.user
-            project.approved_at = approved_at
-            project.save(update_fields=["status", "approved_by", "approved_at"])
-            try:
-                email_tasks.send_project_approved_email.enqueue(str(project.id))
-            except Exception:
-                logger.exception(
-                    "Failed to send approval email for project %s", project.id
-                )
-        self.message_user(request, f"{len(pending)} projects were approved.")
+        self.message_user(request, f"{decided} projects were approved.")
 
     @admin.action(description="Reject selected projects")
     def reject_projects(
         self,
         request: HttpRequest,
         queryset: QuerySet[Project],
-    ) -> None:
-        updated = queryset.filter(status=ProjectStatus.PENDING).update(
-            status=ProjectStatus.REJECTED,
-            approved_by=request.user,
+    ) -> HttpResponse | None:
+        if "apply" not in request.POST:
+            # A rejection without a reason leaves the owners guessing, so the
+            # action asks for one before doing anything.
+            return render(
+                request,
+                "admin/projects/project/reject_projects.html",
+                {
+                    **self.admin_site.each_context(request),
+                    "projects": list(queryset),
+                    "action_checkbox_name": admin.helpers.ACTION_CHECKBOX_NAME,
+                    "opts": self.model._meta,  # noqa: SLF001
+                    "title": "Reject projects",
+                },
+            )
+        note = request.POST.get("rejection_reason", "").strip()
+        decided = self._decide(
+            request,
+            queryset,
+            lambda project: HANDLERS.moderation.reject(project, request.user, note),
         )
-        self.message_user(request, f"{updated} projects were rejected.")
+        self.message_user(request, f"{decided} projects were rejected.")
+        return None
+
+    def _decide(
+        self,
+        request: HttpRequest,
+        queryset: QuerySet[Project],
+        decision: Callable[[Project], object],
+    ) -> int:
+        # Through the moderation handler, one project at a time: it moves the
+        # status, emails on first approval, appends to the feed (a post_save
+        # signal a bulk update() never fires) and records who decided.
+        decided = 0
+        for project in queryset:
+            try:
+                decision(project)
+            except NotModeratableError:
+                continue
+            decided += 1
+        skipped = queryset.count() - decided
+        if skipped:
+            self.message_user(
+                request,
+                f"{skipped} draft projects were skipped.",
+                level=messages.WARNING,
+            )
+        return decided
 
     @admin.action(description="Feature selected projects")
     def feature_projects(

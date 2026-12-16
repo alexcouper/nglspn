@@ -24,6 +24,12 @@ from services.follows.query_interface import FollowQueryInterface
 from services.images.django_impl import DjangoImageHandler, DjangoImageQuery
 from services.images.handler_interface import ImageHandlerInterface
 from services.images.query_interface import ImageQueryInterface
+from services.moderation.django_impl import (
+    DjangoModerationHandler,
+    DjangoModerationQuery,
+)
+from services.moderation.handler_interface import ModerationHandlerInterface
+from services.moderation.query_interface import ModerationQueryInterface
 from services.notifications.django_impl import (
     DjangoNotificationHandler,
     DjangoNotificationQuery,
@@ -53,6 +59,9 @@ class HandlerServices:
     feed: FeedHandlerInterface = field(default_factory=DjangoFeedHandler)
     follows: FollowHandlerInterface = field(default_factory=DjangoFollowHandler)
     images: ImageHandlerInterface = field(default_factory=DjangoImageHandler)
+    moderation: ModerationHandlerInterface = field(
+        default_factory=DjangoModerationHandler
+    )
     notifications: NotificationHandlerInterface = field(
         default_factory=DjangoNotificationHandler
     )
@@ -72,6 +81,7 @@ class QueryServices:
     feed: FeedQueryInterface = field(default_factory=DjangoFeedQuery)
     follows: FollowQueryInterface = field(default_factory=DjangoFollowQuery)
     images: ImageQueryInterface = field(default_factory=DjangoImageQuery)
+    moderation: ModerationQueryInterface = field(default_factory=DjangoModerationQuery)
     notifications: NotificationQueryInterface = field(
         default_factory=DjangoNotificationQuery
     )

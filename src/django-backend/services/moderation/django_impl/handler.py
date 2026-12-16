@@ -1,0 +1,219 @@
+from __future__ import annotations
+
+import logging
+from datetime import timedelta
+from typing import TYPE_CHECKING
+
+from django.db import IntegrityError, transaction
+from django.utils import timezone
+
+from apps.articles.models import (
+    Article,
+    ArticleGlobalVisibility,
+    ArticleSource,
+    ArticleState,
+)
+from apps.discussions.models import Discussion
+from apps.moderation.models import ModerationItem, ModerationReason, ModerationStatus
+from apps.projects.models import Project, ProjectStatus
+from apps.users.models import TrustLevel, User
+from services.moderation.exceptions import (
+    NotModeratableError,
+    UnsupportedSubjectError,
+)
+from services.moderation.handler_interface import ModerationHandlerInterface
+
+from .query import subject_lookup
+
+if TYPE_CHECKING:
+    from uuid import UUID
+
+    from services.moderation.handler_interface import Subject
+
+logger = logging.getLogger(__name__)
+
+# One email per item, except that an author with an item already opened this
+# recently does not trigger another: a bot posting a hundred times sends one.
+EMAIL_QUIET_PERIOD = timedelta(hours=1)
+
+_ARTICLE_ACCEPT_FROM = {
+    ArticleGlobalVisibility.PENDING,
+    ArticleGlobalVisibility.DEMOTED,
+}
+_PROJECT_ACCEPT_FROM = {ProjectStatus.PENDING, ProjectStatus.REJECTED}
+_PROJECT_REJECT_FROM = {ProjectStatus.PENDING, ProjectStatus.APPROVED}
+
+
+def _article_reason(article: Article) -> str | None:
+    if article.source == ArticleSource.EXTERNAL:
+        return ModerationReason.EXTERNAL_SOURCE
+    if article.author is None or article.author.trust_level == TrustLevel.DISTRUSTED:
+        return ModerationReason.DISTRUSTED_AUTHOR
+    if article.author.trust_level == TrustLevel.ASSUMED:
+        return ModerationReason.NEW_CONTENT
+    return None
+
+
+def _author_id(subject: Subject) -> UUID | None:
+    if isinstance(subject, Project):
+        return subject.creator_id
+    return subject.author_id
+
+
+def _enqueue_notification_after_commit(item_id: UUID) -> None:
+    from api.tasks import email as email_tasks  # noqa: PLC0415
+
+    def enqueue() -> None:
+        try:
+            email_tasks.send_moderation_notification.enqueue(str(item_id))
+        except Exception:
+            logger.exception("Failed to enqueue moderation notification %s", item_id)
+
+    transaction.on_commit(enqueue)
+
+
+def _locked(subject: Subject) -> Article | Project:
+    """A fresh copy of the subject, locked for the length of the decision so
+    two moderators deciding at once are serialised."""
+    if isinstance(subject, Discussion):
+        msg = "Discussions cannot be moderated yet"
+        raise UnsupportedSubjectError(msg)
+    locked = type(subject).objects.select_for_update().get(pk=subject.pk)
+    if isinstance(locked, Article) and locked.state != ArticleState.PUBLISHED:
+        msg = "Only a published article can be moderated"
+        raise NotModeratableError(msg)
+    if isinstance(locked, Project) and locked.status == ProjectStatus.DRAFT:
+        msg = "A draft project cannot be moderated"
+        raise NotModeratableError(msg)
+    return locked
+
+
+class DjangoModerationHandler(ModerationHandlerInterface):
+    def submit_article(self, article: Article) -> ModerationItem | None:
+        reason = _article_reason(article)
+        if reason is None:
+            return None
+        return self._open(article, reason)
+
+    def submit_project(self, project: Project) -> ModerationItem:
+        return self._open(project, ModerationReason.PROJECT_REVIEW)
+
+    def accept(self, subject: Subject, moderator: User) -> ModerationItem:
+        # Local import: the registry in `services` builds this handler.
+        from services import HANDLERS  # noqa: PLC0415
+
+        with transaction.atomic():
+            locked = _locked(subject)
+            if isinstance(locked, Article):
+                if locked.global_visibility in _ARTICLE_ACCEPT_FROM:
+                    # Stamps `approved_at` and enqueues the follower fan-out,
+                    # which is idempotent per recipient, so a re-accept after a
+                    # reject delivers nothing twice.
+                    HANDLERS.articles.set_global_visibility(
+                        locked.id, ArticleGlobalVisibility.APPROVED
+                    )
+            elif locked.status in _PROJECT_ACCEPT_FROM:
+                HANDLERS.project.approve(locked.id, moderator.id)
+            return self._resolve(locked, ModerationStatus.ACCEPTED, moderator, note="")
+
+    def reject(
+        self,
+        subject: Subject,
+        moderator: User,
+        note: str = "",
+        *,
+        distrust_author: bool = False,
+    ) -> ModerationItem:
+        from services import HANDLERS  # noqa: PLC0415
+
+        with transaction.atomic():
+            locked = _locked(subject)
+            if isinstance(locked, Article):
+                if locked.global_visibility != ArticleGlobalVisibility.DEMOTED:
+                    HANDLERS.articles.set_global_visibility(
+                        locked.id, ArticleGlobalVisibility.DEMOTED
+                    )
+            elif locked.status in _PROJECT_REJECT_FROM:
+                HANDLERS.project.reject(locked.id, note)
+
+            author_id = _author_id(locked)
+            if distrust_author and author_id is not None:
+                User.objects.filter(pk=author_id).update(
+                    trust_level=TrustLevel.DISTRUSTED
+                )
+            return self._resolve(
+                locked, ModerationStatus.REJECTED, moderator, note=note
+            )
+
+    # ------------------------------------------------------------------
+
+    def _open(self, subject: Article | Project, reason: str) -> ModerationItem:
+        lookup = subject_lookup(subject)
+        existing = ModerationItem.objects.filter(
+            status=ModerationStatus.OPEN, **lookup
+        ).first()
+        if existing is not None:
+            return existing
+
+        author_id = _author_id(subject)
+        try:
+            # Inner atomic: a lost race on the one-open-item constraint must
+            # not poison the caller's transaction.
+            with transaction.atomic():
+                item = ModerationItem.objects.create(
+                    author_id=author_id, reason=reason, **lookup
+                )
+        except IntegrityError:
+            return ModerationItem.objects.get(status=ModerationStatus.OPEN, **lookup)
+
+        if not self._author_recently_queued(author_id, exclude=item):
+            _enqueue_notification_after_commit(item.id)
+        return item
+
+    @staticmethod
+    def _author_recently_queued(
+        author_id: UUID | None, *, exclude: ModerationItem
+    ) -> bool:
+        if author_id is None:
+            return False
+        return (
+            ModerationItem.objects.filter(
+                author_id=author_id,
+                status=ModerationStatus.OPEN,
+                created_at__gte=timezone.now() - EMAIL_QUIET_PERIOD,
+            )
+            .exclude(pk=exclude.pk)
+            .exists()
+        )
+
+    @staticmethod
+    def _resolve(
+        subject: Article | Project,
+        status: str,
+        moderator: User,
+        *,
+        note: str,
+    ) -> ModerationItem:
+        lookup = subject_lookup(subject)
+        now = timezone.now()
+        item = (
+            ModerationItem.objects.select_for_update()
+            .filter(status=ModerationStatus.OPEN, **lookup)
+            .first()
+        )
+        if item is None:
+            return ModerationItem.objects.create(
+                author_id=_author_id(subject),
+                reason=ModerationReason.MODERATOR_ACTION,
+                status=status,
+                note=note,
+                resolved_by=moderator,
+                resolved_at=now,
+                **lookup,
+            )
+        item.status = status
+        item.note = note
+        item.resolved_by = moderator
+        item.resolved_at = now
+        item.save(update_fields=["status", "note", "resolved_by", "resolved_at"])
+        return item

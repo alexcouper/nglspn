@@ -1,0 +1,24 @@
+{% extends "email/base.mjml" %}
+
+{% block title %}{{ heading }} - Naglasúpan{% endblock %}
+
+{% block content %}
+<mj-section background-color="#ffffff" border-radius="16px" padding="40px 30px">
+  <mj-column>
+    <mj-text font-size="24px" font-weight="600" align="center" padding-bottom="10px">
+      {{ heading }}
+    </mj-text>
+    <mj-text align="center" padding-bottom="20px">
+      {{ reason_text }}
+    </mj-text>
+    {% if is_community_tipoff %}
+    <mj-text padding-bottom="6px"><em>This is a community tip-off — the submitter is not the project's maker.</em></mj-text>
+    {% endif %}
+    <mj-text padding-bottom="6px"><strong>Title:</strong> {{ subject_title }}</mj-text>
+    <mj-text padding-bottom="6px"><strong>{% if is_community_tipoff %}Submitted by{% else %}Author{% endif %}:</strong> {{ author_name }}{% if author_email %} &lt;{{ author_email }}&gt;{% endif %}</mj-text>
+    <mj-button href="{{ moderation_url }}" align="center" padding-top="24px">
+      Open the moderation queue
+    </mj-button>
+  </mj-column>
+</mj-section>
+{% endblock %}

@@ -1,6 +1,6 @@
 ## Purpose
 
-Provide a draft-and-publish lifecycle for projects. Owners create and shape a project privately in `DRAFT` status, and the explicit act of publishing is the single moment when the project becomes reviewable, is tied to a competition and submission month, triggers the admin notification email, and receives its permanent slug and publish timestamp. Drafts can only be deleted or published, and the `DRAFT → PENDING` transition is one-way.
+Provide a draft-and-publish lifecycle for projects. Owners create and shape a project privately in `DRAFT` status, and the explicit act of publishing is the single moment when the project becomes reviewable, is tied to a submission month, opens a moderation queue item (which emails the moderators), and receives its permanent slug and publish timestamp. Drafts can only be deleted or published, and the `DRAFT → PENDING` transition is one-way.
 ## Requirements
 ### Requirement: Projects are created in draft status
 
@@ -17,7 +17,7 @@ In both cases the project's `creator` field is set to the calling user (the orig
 - **THEN** a project is created with `status = DRAFT` and `creator` set to the calling user
 - **AND** its `title` is auto-derived from the URL
 - **AND** its `description`, `tagline`, `long_description`, `slug`, `published_at`, and `submission_month` are empty/null
-- **AND** no admin notification email is enqueued
+- **AND** no moderation queue item is opened and no moderator email is enqueued
 - **AND** no competition is auto-assigned
 - **AND** a single `ProjectContributor` row exists for the project: the calling user as `OWNER`, `full_edit = True`
 
@@ -26,7 +26,7 @@ In both cases the project's `creator` field is set to the calling user (the orig
 - **WHEN** an authenticated user submits `POST /api/my-projects` with `community_owned = True` and a `website_url`
 - **THEN** a project is created with `status = DRAFT` and `creator` set to the calling user
 - **AND** two `ProjectContributor` rows exist for the project: the Community/Unowned seed user as `OWNER` with `full_edit = True`, and the calling user as `SUGGESTER` with `full_edit = True`
-- **AND** no admin notification email is enqueued
+- **AND** no moderation queue item is opened and no moderator email is enqueued
 - **AND** no competition is auto-assigned
 
 #### Scenario: Draft projects are excluded from public listings
@@ -76,7 +76,8 @@ The web UI SHALL offer competition entry after a successful publish rather than 
 - **AND** `published_at` is set to the current time
 - **AND** `submission_month` is set to the current year-month (`YYYY-MM`)
 - **AND** `slug` is populated
-- **AND** the admin "new project" notification email is enqueued
+- **AND** an open `ModerationItem` with reason `project_review` is created for the project, whatever the author's trust level
+- **AND** the moderator notification email is enqueued after the transaction commits
 
 #### Scenario: Publish enters no competition even when a round is open
 
@@ -90,7 +91,8 @@ The web UI SHALL offer competition entry after a successful publish rather than 
 - **WHEN** a contributor with `full_edit = True` POSTs to `/api/my-projects/{id}/publish` for a `DRAFT` project that has a system-user OWNER (the Community/Unowned seed) and the project meets all publish preconditions
 - **THEN** the endpoint returns `200` with the updated project
 - **AND** `published_at`, `submission_month`, and `slug` are populated as for any other publish
-- **AND** the admin "new project" notification email is enqueued
+- **AND** an open `ModerationItem` with reason `project_review` is created for the project, whatever the author's trust level
+- **AND** the moderator notification email is enqueued after the transaction commits
 - **AND** no `CompetitionEntry` is created — as for every publish
 
 #### Scenario: Web UI redirects to user's project list after publish
@@ -105,7 +107,7 @@ The web UI SHALL offer competition entry after a successful publish rather than 
 - **THEN** the endpoint returns `400`
 - **AND** the response body contains `missing` including `"description"`
 - **AND** the project status remains `DRAFT`
-- **AND** no email is enqueued
+- **AND** no moderation queue item is opened and no email is enqueued
 - **AND** no competition entry prompt is shown
 
 #### Scenario: Publish rejects a project with no main image
@@ -136,12 +138,12 @@ The system SHALL NOT expose any endpoint that returns a published project to the
 
 ### Requirement: Project creation no longer triggers side effects
 
-The system SHALL NOT enqueue the admin notification email, assign a competition, or stamp a `submission_month` when a project is created. Those side effects SHALL occur only on publish.
+The system SHALL NOT open a moderation queue item, email the moderators, assign a competition, or stamp a `submission_month` when a project is created. Those side effects SHALL occur only on publish.
 
-#### Scenario: Creating a project does not email the admin
+#### Scenario: Creating a project does not email the moderators
 
 - **WHEN** a user creates a project via `POST /api/my-projects`
-- **THEN** no "new project" admin notification email is enqueued
+- **THEN** no moderation queue item is opened and no moderator email is enqueued
 
 #### Scenario: Creating a project does not assign a competition
 
@@ -178,3 +180,29 @@ The system SHALL, during migration, treat every existing non-draft project as al
 - **THEN** its `published_at` equals its `created_at`
 - **AND** its `slug` is generated from its `title`
 
+
+### Requirement: Project review goes through the moderation queue
+
+Every transition into `PENDING` — publish, `POST /api/my-projects/{id}/resubmit`, and an owner's update of a `REJECTED` project — SHALL open a `ModerationItem` with reason `project_review` in the same transaction, unless one is already open. Trust level does not exempt a project from review.
+
+Approval and rejection SHALL be `HANDLERS.project.approve` / `reject`, reached through `HANDLERS.moderation.accept` / `reject` so every decision leaves a resolved `ModerationItem` naming who decided. Accept moves `PENDING` or `REJECTED` to `APPROVED` and stamps `approved_by`; reject moves `PENDING` or `APPROVED` to `REJECTED` and stores the moderator's note as `rejection_reason`. The Django admin Approve and Reject actions, and choosing Approved or Rejected in the change form, SHALL call the moderation handler; the Reject action SHALL ask for a reason first. A draft SHALL NOT be approved or rejected.
+
+The approval email SHALL be enqueued on a project's first approval only, after commit. A project approved again after a rejection keeps its first `approved_at` and sends nothing.
+
+#### Scenario: Resubmitting reopens review
+
+- **GIVEN** a `REJECTED` project
+- **WHEN** a contributor resubmits it, or saves an edit to it
+- **THEN** it is `PENDING` and has an open `project_review` item
+
+#### Scenario: Admin rejection records the reason
+
+- **WHEN** an admin runs the Reject action on a `PENDING` project and gives the reason "Not a project"
+- **THEN** the project is `REJECTED` with `rejection_reason = "Not a project"`
+- **AND** its item is resolved as `rejected` with that note and the admin as `resolved_by`
+
+#### Scenario: Re-approval sends no second email
+
+- **GIVEN** a project that was approved, then rejected
+- **WHEN** a moderator accepts it again
+- **THEN** it is `APPROVED` and no approval email is enqueued

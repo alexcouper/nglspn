@@ -1,3 +1,5 @@
+from collections.abc import Callable
+
 from django.conf import settings
 from django.contrib import admin
 from django.db.models import QuerySet
@@ -5,8 +7,9 @@ from django.http import HttpRequest
 from django.utils.html import format_html
 
 from services import HANDLERS
+from services.moderation.exceptions import NotModeratableError
 
-from .models import Article, ArticleGlobalVisibility
+from .models import Article
 
 
 @admin.register(Article)
@@ -105,27 +108,36 @@ class ArticleAdmin(admin.ModelAdmin):
     def approve_articles(
         self, request: HttpRequest, queryset: QuerySet[Article]
     ) -> None:
-        self._set_visibility(request, queryset, ArticleGlobalVisibility.APPROVED)
+        decided = self._decide(
+            queryset, lambda article: HANDLERS.moderation.accept(article, request.user)
+        )
+        self.message_user(request, f"Approved {decided} articles.")
 
     @admin.action(description="Demote (hide from everyone)")
     def demote_articles(
         self, request: HttpRequest, queryset: QuerySet[Article]
     ) -> None:
-        self._set_visibility(request, queryset, ArticleGlobalVisibility.DEMOTED)
+        decided = self._decide(
+            queryset, lambda article: HANDLERS.moderation.reject(article, request.user)
+        )
+        self.message_user(request, f"Demoted {decided} articles.")
 
-    def _set_visibility(
-        self, request: HttpRequest, queryset: QuerySet[Article], value: str
-    ) -> None:
-        # Through the handler, not queryset.update(): approving stamps
-        # approved_at and enqueues the fan-out, neither of which a bulk write
-        # would do.
-        changed = 0
+    @staticmethod
+    def _decide(
+        queryset: QuerySet[Article], decision: Callable[[Article], object]
+    ) -> int:
+        # Through the moderation handler, not queryset.update(): approving
+        # stamps approved_at and enqueues the fan-out, and every decision
+        # leaves a ModerationItem saying who made it. Drafts are skipped:
+        # there is nothing to decide until they publish.
+        decided = 0
         for article in queryset:
-            if article.global_visibility == value:
+            try:
+                decision(article)
+            except NotModeratableError:
                 continue
-            HANDLERS.articles.set_global_visibility(article.id, value)
-            changed += 1
-        self.message_user(request, f"Updated {changed} articles.")
+            decided += 1
+        return decided
 
     @admin.display(description="Render page")
     def render_link(self, obj: Article) -> str:

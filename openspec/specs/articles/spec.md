@@ -12,7 +12,7 @@ The handler interface for articles SHALL support at minimum:
 - `update_article(article_id, **fields) -> Article`
 - `publish(article_id, published_at=None) -> Article` — generates slug, sets `state`/`published_at`/`global_visibility`, and triggers notification fan-out via `HANDLERS.notifications.create_notifications_for_article`.
 - `delete_article(article_id) -> None`
-- `set_global_visibility(article_id, value) -> Article` (admin demote / approve)
+- `set_global_visibility(article_id, value) -> Article` (called by `HANDLERS.moderation` accept / reject)
 
 The repository interface SHALL expose at minimum:
 - `get_by_id(article_id) -> Article | None`
@@ -180,6 +180,24 @@ The four states have these semantics:
 An Article SHALL expose a derived `is_globally_visible` property that returns `True` if and only if `state = published` AND `global_visibility` is one of `auto` or `approved`.
 
 When an admin transitions a `pending` article via the "approve" action, the resulting state SHALL be `approved` (not `auto`) so the audit trail preserves the admin review.
+
+Publishing SHALL open a `ModerationItem` in the publish transaction according to the same rule: reason `distrusted_author` (hidden) for a `distrusted` author, `new_content` (live) for an `assumed` author, none for a `trusted` author, and `external_source` for an external article whatever its author. Moderators are emailed after commit.
+
+Visibility decisions SHALL go through `HANDLERS.moderation.accept` / `reject`, including the Django admin Approve and Demote actions, so each leaves a resolved `ModerationItem`. Accept moves `pending` or `demoted` to `approved` and leaves `auto` alone; reject moves `auto`, `pending` or `approved` to `demoted`. A draft SHALL NOT be accepted or rejected.
+
+#### Scenario: Assumed author's article is queued while live
+- **GIVEN** a User U with `trust_level = assumed`
+- **WHEN** U publishes an internal Article A
+- **THEN** A is globally visible and has an open item with reason `new_content`
+
+#### Scenario: Trusted author's article is not queued
+- **GIVEN** a User U with `trust_level = trusted`
+- **WHEN** U publishes an internal Article A
+- **THEN** A has no `ModerationItem`
+
+#### Scenario: Admin demote is recorded
+- **WHEN** an admin runs the Demote action on a published Article A
+- **THEN** A is `demoted` and a resolved `rejected` item names the admin as `resolved_by`
 
 #### Scenario: Assumed or trusted author auto-approved
 - **GIVEN** a User U with `trust_level` of `assumed` or `trusted`

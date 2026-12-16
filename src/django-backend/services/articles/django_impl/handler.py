@@ -71,6 +71,12 @@ def _enqueue_fan_out(article: Article) -> None:
     create_article_notifications.enqueue(str(article.id))
 
 
+def _submit_for_review(article: Article) -> None:
+    from services import HANDLERS  # noqa: PLC0415
+
+    HANDLERS.moderation.submit_article(article)
+
+
 def _resolve_visibility_on_publish(article: Article) -> str:
     if article.source == ArticleSource.EXTERNAL:
         # Phase 6 governance: external articles route via feed approval state,
@@ -201,6 +207,7 @@ class DjangoArticleHandler(ArticleHandlerInterface):
             article.save(update_fields=update_fields)
             if article.slug is None:
                 assign_unique_article_slug(article)
+            _submit_for_review(article)
             if article.is_globally_visible and not _is_backdated(article.approved_at):
                 # Fan-out is ~2N queries on a house-channel publish, so it goes
                 # to the worker rather than the request. Enqueued *inside* the

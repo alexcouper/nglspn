@@ -72,28 +72,35 @@
     }
   },
   "verifyIdentity": {
-    "title": "Confirm your identity",
-    "subtitle": "Every account needs a one-time check of its kennitala with electronic ID (rafræn skilríki or Auðkennisappið). The check runs through Kenni.",
-    "howItWorks": "You sign in at Kenni and are sent straight back here. You only do this once.",
-    "start": "Verify with Kenni",
-    "starting": "Opening Kenni...",
+    "title": "Confirm identity",
+    "start": "Authenticate with electronic ID via kenni.is",
+    "starting": "Opening kenni.is...",
+    "why": {
+      "toggle": "Why we ask",
+      "reasons": {
+        "connection": "To confirm you have a connection to Iceland.",
+        "oneAccount": "To make sure each person has only one account."
+      },
+      "storage": "We store your kennitala and never show it to other users. If your profile has no name yet, we use the one on your electronic ID.",
+      "privacy": "Privacy policy"
+    },
     "errors": {
       "rateLimited": "Too many attempts. Wait a minute and try again.",
-      "unavailable": "Kenni is not responding. Try again in a moment.",
-      "startFailed": "Couldn't start the check. Try again."
+      "unavailable": "kenni.is is not responding. Try again in a moment.",
+      "startFailed": "Couldn't open kenni.is. Try again."
     }
   },
   "verifyIdentityCallback": {
-    "verifying": "Checking your identity with Kenni...",
+    "verifying": "Confirming your identity...",
     "failedTitle": "Identity not confirmed",
-    "cancelled": "The check was cancelled at Kenni. Nothing was changed.",
-    "incomplete": "Kenni's answer is missing from this link. Start the check again.",
+    "cancelled": "The electronic ID sign-in was cancelled. Nothing was changed.",
+    "incomplete": "The electronic ID answer is missing from this link. Start the check again.",
     "loggedOut": "You need to be logged in to finish the check. Log in and start it again.",
     "logIn": "Log in",
     "taken": "This kennitala already has an account.",
     "takenHelp": "Log in to that account instead, or <link>contact us</link> if you think this is wrong.",
     "switchAccount": "Log out",
-    "unavailable": "Kenni is not responding. Start the check again in a moment.",
+    "unavailable": "kenni.is is not responding. Start the check again in a moment.",
     "failed": "The check didn't go through. Start it again."
   }
 }

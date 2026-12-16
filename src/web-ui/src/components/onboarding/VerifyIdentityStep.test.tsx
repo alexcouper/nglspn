@@ -13,7 +13,9 @@ const { redirectBrowserTo } = await import("@/lib/browser-navigation");
 const { VerifyIdentityStep } = await import("./VerifyIdentityStep");
 
 const KENNI_URL = "https://idp.kenni.is/naglasupan/oidc/auth?state=abc";
-const START_BUTTON = "Verify with Kenni";
+const START_BUTTON = "Authenticate with electronic ID via kenni.is";
+const STARTING_BUTTON = "Opening kenni.is...";
+const WHY_TOGGLE = "Why we ask";
 
 // --------------------------------------------------------------- factories
 
@@ -47,13 +49,45 @@ async function mountStep() {
 
 function startButton() {
   return [...container.querySelectorAll("button")].find((b) =>
-    [START_BUTTON, "Opening Kenni..."].includes(b.textContent?.trim() ?? ""),
+    [START_BUTTON, STARTING_BUTTON].includes(b.textContent?.trim() ?? ""),
   ) as HTMLButtonElement;
 }
 
 async function clickStart() {
   await act(async () => {
     startButton().click();
+  });
+}
+
+function buttonNamed(name: string) {
+  return [...container.querySelectorAll("button")].find(
+    (b) => (b.getAttribute("aria-label") ?? b.textContent?.trim()) === name,
+  ) as HTMLButtonElement;
+}
+
+function whyToggle() {
+  return buttonNamed(WHY_TOGGLE);
+}
+
+function whyPanel() {
+  return document.getElementById(whyToggle().getAttribute("aria-controls")!)!;
+}
+
+async function click(element: HTMLElement) {
+  await act(async () => {
+    element.click();
+  });
+}
+
+async function pressEscape() {
+  await act(async () => {
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+  });
+}
+
+async function pointerDownOn(element: HTMLElement) {
+  await act(async () => {
+    element.dispatchEvent(new Event("pointerdown", { bubbles: true }));
   });
 }
 
@@ -69,6 +103,20 @@ function expectNoAlert() {
 
 function expectNoRedirect() {
   expect(redirectBrowserTo).not.toHaveBeenCalled();
+}
+
+function numberedReasons() {
+  return [...whyPanel().querySelectorAll("ol > li")].map((li) => li.textContent);
+}
+
+function expectWhyOpen() {
+  expect(whyToggle().getAttribute("aria-expanded")).toBe("true");
+  expect(whyPanel().hidden).toBe(false);
+}
+
+function expectWhyClosed() {
+  expect(whyToggle().getAttribute("aria-expanded")).toBe("false");
+  expect(whyPanel().hidden).toBe(true);
 }
 
 function expectStartButtonReady() {
@@ -90,13 +138,66 @@ describe("VerifyIdentityStep", () => {
     root = null;
   });
 
-  it("explains the one-time electronic ID check through Kenni", async () => {
+  it("asks the user to authenticate with electronic ID via kenni.is", async () => {
     await mountStep();
 
-    expect(container.textContent).toContain("Confirm your identity");
-    expect(container.textContent).toContain("rafræn skilríki");
-    expect(container.textContent).toContain("Auðkennisappið");
+    expect(container.querySelector("h1")?.textContent).toBe("Confirm identity");
     expectStartButtonReady();
+  });
+
+  it("keeps the reasons behind a closed why-we-ask toggle", async () => {
+    await mountStep();
+
+    expectWhyClosed();
+  });
+
+  it("opens the two numbered reasons, the storage note and the privacy link from the toggle", async () => {
+    await mountStep();
+
+    await click(whyToggle());
+
+    expectWhyOpen();
+    expect(numberedReasons()).toEqual([
+      "To confirm you have a connection to Iceland.",
+      "To make sure each person has only one account.",
+    ]);
+    expect(whyPanel().textContent).toContain(
+      "We store your kennitala and never show it to other users.",
+    );
+    expect(whyPanel().querySelector("a")?.getAttribute("href")).toBe("/privacy");
+    expect(whyPanel().querySelector("a")?.textContent).toBe("Privacy policy");
+  });
+
+  it.each([
+    ["pressing the toggle again", () => click(whyToggle())],
+    ["the close button", () => click(buttonNamed("Close"))],
+    ["Escape", () => pressEscape()],
+    ["a tap outside", () => pointerDownOn(container.querySelector("h1")!)],
+  ])("closes the reasons with %s", async (_how, close) => {
+    await mountStep();
+    await click(whyToggle());
+
+    await close();
+
+    expectWhyClosed();
+  });
+
+  it("returns focus to the toggle when the reasons are closed with Escape", async () => {
+    await mountStep();
+    await click(whyToggle());
+
+    await pressEscape();
+
+    expect(document.activeElement).toBe(whyToggle());
+  });
+
+  it("stays open when the reasons themselves are clicked", async () => {
+    await mountStep();
+    await click(whyToggle());
+
+    await pointerDownOn(whyPanel());
+
+    expectWhyOpen();
   });
 
   it("sends the browser to Kenni's authorize URL", async () => {
@@ -130,13 +231,13 @@ describe("VerifyIdentityStep", () => {
     expectStartButtonReady();
   });
 
-  it("says Kenni is not responding when start gets a 503", async () => {
+  it("says kenni.is is not responding when start gets a 503", async () => {
     startFails(apiError(503));
     await mountStep();
 
     await clickStart();
 
-    expectAlert("Kenni is not responding. Try again in a moment.");
+    expectAlert("kenni.is is not responding. Try again in a moment.");
     expectNoRedirect();
     expectStartButtonReady();
   });
@@ -147,7 +248,7 @@ describe("VerifyIdentityStep", () => {
 
     await clickStart();
 
-    expectAlert("Couldn't start the check. Try again.");
+    expectAlert("Couldn't open kenni.is. Try again.");
     expectNoRedirect();
     expectStartButtonReady();
   });

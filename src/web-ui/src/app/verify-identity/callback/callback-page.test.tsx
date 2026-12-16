@@ -238,7 +238,7 @@ describe("/verify-identity/callback", () => {
       await mountPage();
       expectNoCallbackPost();
       expectNoProblem();
-      expect(container.textContent).toContain("Checking your identity with Kenni...");
+      expect(container.textContent).toContain("Confirming your identity...");
 
       loggedInAs();
       await renderPage();
@@ -288,7 +288,7 @@ describe("/verify-identity/callback", () => {
       await mountPage();
 
       expectNoCallbackPost();
-      expectProblem("The check was cancelled at Kenni. Nothing was changed.");
+      expectProblem("The electronic ID sign-in was cancelled. Nothing was changed.");
       expectStartAgainLinkToOnboarding();
     });
 
@@ -298,7 +298,7 @@ describe("/verify-identity/callback", () => {
       await mountPage();
 
       expectNoCallbackPost();
-      expectProblem("Kenni's answer is missing from this link. Start the check again.");
+      expectProblem("The electronic ID answer is missing from this link. Start the check again.");
       expectStartAgainLinkToOnboarding();
     });
 
@@ -308,7 +308,7 @@ describe("/verify-identity/callback", () => {
       await mountPage();
 
       expectNoCallbackPost();
-      expectProblem("Kenni's answer is missing from this link. Start the check again.");
+      expectProblem("The electronic ID answer is missing from this link. Start the check again.");
     });
   });
 
@@ -348,13 +348,13 @@ describe("/verify-identity/callback", () => {
       expectStartAgainLinkToOnboarding();
     });
 
-    it("says Kenni is not responding on a 503 and offers to start again", async () => {
+    it("says kenni.is is not responding on a 503 and offers to start again", async () => {
       landWith(kenniReturn());
       callbackFails(apiError(503));
 
       await mountPage();
 
-      expectProblem("Kenni is not responding. Start the check again in a moment.");
+      expectProblem("kenni.is is not responding. Start the check again in a moment.");
       expectStartAgainLinkToOnboarding();
     });
 

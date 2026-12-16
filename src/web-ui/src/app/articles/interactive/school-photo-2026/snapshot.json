@@ -92,7 +92,6 @@
    "makers": [
     "Alex Couper"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -107,7 +106,6 @@
    "makers": [
     "Valgeir Björnsson"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -126,7 +124,6 @@
    "makers": [
     "Kristján Oddsson"
    ],
-   "tippedOffBy": null,
    "icon": false,
    "still": false,
    "won": null
@@ -144,7 +141,6 @@
    "makers": [
     "Sveinn Flóki Guðmundsson"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -165,7 +161,6 @@
    "makers": [
     "Sveinn Flóki Guðmundsson"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -182,7 +177,6 @@
    "makers": [
     "Rúnar Vestmann"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -199,7 +193,6 @@
    "makers": [
     "Patrick P."
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -216,7 +209,6 @@
    "makers": [
     "Atli Þór Jóhannsson"
    ],
-   "tippedOffBy": null,
    "icon": false,
    "still": true,
    "won": null
@@ -237,7 +229,6 @@
    "makers": [
     "Atli Þór Jóhannsson"
    ],
-   "tippedOffBy": null,
    "icon": false,
    "still": true,
    "won": null
@@ -254,7 +245,6 @@
    "makers": [
     "Alexander Guðmundsson"
    ],
-   "tippedOffBy": null,
    "icon": false,
    "still": true,
    "won": "laukur"
@@ -275,7 +265,6 @@
    "makers": [
     "Elías Gíslason"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": "gulrot"
@@ -293,7 +282,6 @@
     "Tailwind"
    ],
    "makers": [],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -314,7 +302,6 @@
    "makers": [
     "Egill Snorrason"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -327,7 +314,6 @@
    "url": "https://github.com/finnure/roommate",
    "tags": [],
    "makers": [],
-   "tippedOffBy": null,
    "icon": false,
    "still": false,
    "won": null
@@ -348,7 +334,6 @@
    "makers": [
     "Andri Pétur"
    ],
-   "tippedOffBy": null,
    "icon": false,
    "still": true,
    "won": null
@@ -369,7 +354,6 @@
    "makers": [
     "Skúli Arnlaugsson"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -385,7 +369,6 @@
     "Society Impact"
    ],
    "makers": [],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -403,7 +386,6 @@
     "Supabase"
    ],
    "makers": [],
-   "tippedOffBy": null,
    "icon": true,
    "still": false,
    "won": null
@@ -424,7 +406,6 @@
    "makers": [
     "Skúli Arnarsson"
    ],
-   "tippedOffBy": null,
    "icon": false,
    "still": true,
    "won": null
@@ -445,7 +426,6 @@
    "makers": [
     "Jason Guðnason"
    ],
-   "tippedOffBy": null,
    "icon": false,
    "still": true,
    "won": null
@@ -466,7 +446,6 @@
    "makers": [
     "Skúli Arnlaugsson"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -484,7 +463,6 @@
    "makers": [
     "Björn Guðmundsson"
    ],
-   "tippedOffBy": null,
    "icon": false,
    "still": true,
    "won": null
@@ -505,7 +483,6 @@
    "makers": [
     "Valgeir Björnsson"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": "selleri"
@@ -524,7 +501,6 @@
    "makers": [
     "Rakel Björt"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -544,7 +520,6 @@
    "makers": [
     "Finnur Magnusson"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -561,7 +536,6 @@
    "makers": [
     "Arnór Rafn Gíslason"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -582,7 +556,6 @@
    "makers": [
     "Jón Arnar Jónsson"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -603,7 +576,6 @@
    "makers": [
     "Haukur Páll Hallvarðsson"
    ],
-   "tippedOffBy": null,
    "icon": false,
    "still": false,
    "won": null
@@ -624,7 +596,6 @@
    "makers": [
     "Marvin S. Jónasson"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -645,7 +616,6 @@
    "makers": [
     "Gumbo Sveins"
    ],
-   "tippedOffBy": null,
    "icon": false,
    "still": true,
    "won": null
@@ -666,7 +636,6 @@
    "makers": [
     "Vic Valenzuela"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": "kartafla"
@@ -681,7 +650,6 @@
    "makers": [
     "Marín Jónsdóttir"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -699,7 +667,6 @@
    "makers": [
     "Örvar Sverrisson"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -716,7 +683,6 @@
    "makers": [
     "Björn Jóhannsson"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -731,7 +697,6 @@
    "makers": [
     "Jökull Sólberg"
    ],
-   "tippedOffBy": null,
    "icon": false,
    "still": true,
    "won": null
@@ -752,7 +717,6 @@
    "makers": [
     "Andrew Osborne"
    ],
-   "tippedOffBy": null,
    "icon": false,
    "still": true,
    "won": null
@@ -767,7 +731,6 @@
    "makers": [
     "Jökull Sólberg"
    ],
-   "tippedOffBy": null,
    "icon": false,
    "still": true,
    "won": null
@@ -782,7 +745,6 @@
    "makers": [
     "Jökull Sólberg"
    ],
-   "tippedOffBy": null,
    "icon": false,
    "still": true,
    "won": null
@@ -803,33 +765,6 @@
    "makers": [
     "Björn Guðmundsson"
    ],
-   "tippedOffBy": null,
-   "icon": true,
-   "still": true,
-   "won": null
-  },
-  {
-   "slug": "erumferd-is",
-   "title": "erumferd.is",
-   "tagline": null,
-   "posted": "2026-04-29",
-   "url": "https://www.erumferd.is",
-   "tags": [],
-   "makers": [],
-   "tippedOffBy": "Alex Couper",
-   "icon": true,
-   "still": true,
-   "won": null
-  },
-  {
-   "slug": "netvaktin-is",
-   "title": "netvaktin.is",
-   "tagline": null,
-   "posted": "2026-04-30",
-   "url": "https://netvaktin.is",
-   "tags": [],
-   "makers": [],
-   "tippedOffBy": "Marteinn Lundi Kjartansson",
    "icon": true,
    "still": true,
    "won": null
@@ -850,7 +785,6 @@
    "makers": [
     "Stefán Hafsteinsson"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": "hvitlaukur"
@@ -871,7 +805,6 @@
    "makers": [
     "Björn Vignir Magnússon"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -891,20 +824,6 @@
    "makers": [
     "Jessica Chambers"
    ],
-   "tippedOffBy": null,
-   "icon": true,
-   "still": true,
-   "won": null
-  },
-  {
-   "slug": "lydraedisveislan-is",
-   "title": "lydraedisveislan.is",
-   "tagline": "Sveitarstjórnarkosningar",
-   "posted": "2026-05-11",
-   "url": "https://lydraedisveislan.is",
-   "tags": [],
-   "makers": [],
-   "tippedOffBy": "Alex Couper",
    "icon": true,
    "still": true,
    "won": null
@@ -923,7 +842,6 @@
    "makers": [
     "Birkir Björnsson"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -944,7 +862,6 @@
    "makers": [
     "Logi Guðmann"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": "linsubaunir"
@@ -965,7 +882,6 @@
    "makers": [
     "Einar Logi Einarsson"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -986,7 +902,6 @@
    "makers": [
     "Kristleifur Brandsson"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -1007,7 +922,6 @@
    "makers": [
     "Arnar Björn Pálsson"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": false,
    "won": null
@@ -1024,7 +938,6 @@
    "makers": [
     "Þórdís Þórisdóttir"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -1043,7 +956,6 @@
    "makers": [
     "James Robb"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -1058,7 +970,6 @@
    "makers": [
     "Gudlaugur Egilsson"
    ],
-   "tippedOffBy": null,
    "icon": false,
    "still": true,
    "won": null
@@ -1079,7 +990,6 @@
    "makers": [
     "Arnór Bogason"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -1100,7 +1010,6 @@
    "makers": [
     "Birkir Björnsson"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -1121,7 +1030,6 @@
    "makers": [
     "Jessica Chambers"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": false,
    "won": "naepa"
@@ -1142,7 +1050,6 @@
    "makers": [
     "Logi Guðmann"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -1162,7 +1069,6 @@
    "makers": [
     "Benjamín Julian"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -1182,7 +1088,6 @@
    "makers": [
     "Hjálmar Gíslason"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -1203,7 +1108,6 @@
    "makers": [
     "Andres Borjas"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -1224,7 +1128,6 @@
    "makers": [
     "Daníel Eldjárn Vilhjálmsson"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -1245,7 +1148,6 @@
    "makers": [
     "Jaimie Fryer"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -1266,7 +1168,6 @@
    "makers": [
     "Andri Pétur"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -1286,7 +1187,6 @@
    "makers": [
     "Ólafur Nils Sigurðsson"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": "chili"
@@ -1307,7 +1207,6 @@
    "makers": [
     "Jóhann Einar Ísaksson"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -1328,7 +1227,6 @@
    "makers": [
     "Egill Snorrason"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -1349,7 +1247,6 @@
    "makers": [
     "Ingvi Gudmundsson"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -1364,7 +1261,6 @@
    "makers": [
     "Jan Hinrik Hansen"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -1382,7 +1278,6 @@
    "makers": [
     "Jökull Sólberg"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": "spinat"
@@ -1403,7 +1298,6 @@
    "makers": [
     "Jaimie Fryer"
    ],
-   "tippedOffBy": null,
    "icon": false,
    "still": true,
    "won": null
@@ -1424,7 +1318,6 @@
    "makers": [
     "Björn Guðmundsson"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -1445,7 +1338,6 @@
    "makers": [
     "Magnús Atli Gylfason"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": "sveppur"
@@ -1466,7 +1358,6 @@
    "makers": [
     "Gumbo Sveins"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": false,
    "won": null
@@ -1487,7 +1378,6 @@
    "makers": [
     "Róbert Bernhard Gíslason"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -1508,7 +1398,6 @@
    "makers": [
     "Magnús Þór Valdimarsson"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -1529,7 +1418,6 @@
    "makers": [
     "Sævar Öfjörð Magnússon"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -1550,7 +1438,6 @@
    "makers": [
     "Ýmir Halldórsson"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": "tomatur"
@@ -1569,7 +1456,6 @@
    "makers": [
     "Völundur Jónsson"
    ],
-   "tippedOffBy": null,
    "icon": false,
    "still": true,
    "won": null
@@ -1584,7 +1470,6 @@
    "makers": [
     "Ingvar Ari Ingvarsson"
    ],
-   "tippedOffBy": null,
    "icon": false,
    "still": true,
    "won": null
@@ -1605,7 +1490,6 @@
    "makers": [
     "Logi Guðmann"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -1626,7 +1510,6 @@
    "makers": [
     "Sigurður Guðbrandsson"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -1647,7 +1530,6 @@
    "makers": [
     "Alexander Gunnarsson"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": "grasker"
@@ -1668,7 +1550,6 @@
    "makers": [
     "Kristján Andri Gunnarsson"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -1689,7 +1570,6 @@
    "makers": [
     "Jakub Mierzejek"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -1708,7 +1588,6 @@
    "makers": [
     "Sigurður Guðbrandsson"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -1727,7 +1606,6 @@
    "makers": [
     "Sigurður Guðbrandsson"
    ],
-   "tippedOffBy": null,
    "icon": false,
    "still": true,
    "won": null
@@ -1746,7 +1624,6 @@
    "makers": [
     "Skúli Arnlaugsson"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null
@@ -1765,7 +1642,6 @@
    "makers": [
     "Þórdís Þórisdóttir"
    ],
-   "tippedOffBy": null,
    "icon": true,
    "still": true,
    "won": null

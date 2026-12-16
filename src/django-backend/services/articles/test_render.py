@@ -15,7 +15,7 @@ GALLERY = (
 )
 FENCE = "```python\nx = 1\n\ny = 2\n```"
 ARTICLE_URL = "https://naglasupan.example/projects/p/articles/a"
-PHOTO = "![88 projects on stage](https://cdn.example/photo.jpg)"
+PHOTO = "![85 projects on stage](https://cdn.example/photo.jpg)"
 
 
 def interactive(*content: str, name: str = "school-photo-2026", colons: int = 3) -> str:

@@ -137,12 +137,6 @@ export function Spotlight({
                 <dd>{member.makers.join(", ")}</dd>
               </div>
             )}
-            {member.tippedOffBy && (
-              <div>
-                <dt>{t("tippedOffBy")}</dt>
-                <dd>{member.tippedOffBy}</dd>
-              </div>
-            )}
             <div>
               <dt>{t("posted")}</dt>
               <dd>

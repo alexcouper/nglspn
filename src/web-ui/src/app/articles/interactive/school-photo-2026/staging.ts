@@ -1,7 +1,7 @@
 import type { CastMember, Snapshot } from "./snapshot";
 
 // Two stagings of the same photo, both in design units: a 16:9 landscape for
-// wide screens and a tall portrait for phones, where 88 figures across one
+// wide screens and a tall portrait for phones, where 85 figures across one
 // stage would be too small to see or tap. Both are computed here and handed to
 // CSS as custom properties; a container query picks one, so the server render
 // and the client agree and no measurement happens before paint.

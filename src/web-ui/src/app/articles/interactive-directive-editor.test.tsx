@@ -98,7 +98,7 @@ describe("the interactive directive descriptor", () => {
 });
 
 describe("an article with an interactive block in the editor", () => {
-  const photo = "![88 projects on stage](https://cdn.example/stage.jpg)";
+  const photo = "![85 projects on stage](https://cdn.example/stage.jpg)";
 
   it("saves the block back with its name and fallback intact", async () => {
     const markdown = interactiveMarkdown("school-photo-2026", photo);

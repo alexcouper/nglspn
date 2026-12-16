@@ -17,7 +17,6 @@ export interface CastMember {
   url: string | null;
   tags: string[];
   makers: string[];
-  tippedOffBy: string | null;
   icon: boolean;
   still: boolean;
   won: string | null;

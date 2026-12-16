@@ -54,7 +54,7 @@ function interactiveMarkdown(name: string, content: string): string {
   return `Before the block.\n\n:::interactive{name="${name}"}\n${content}\n:::\n\nAfter the block.\n`;
 }
 
-const STAGE_PHOTO = "![88 projects on stage](https://cdn.example/stage.jpg)";
+const STAGE_PHOTO = "![85 projects on stage](https://cdn.example/stage.jpg)";
 
 const COVER = "https://cdn.example/cover.jpg";
 
@@ -181,7 +181,7 @@ function expectNoFenceText(body: Element) {
 function expectFallbackShownInColumn(body: Element) {
   expect(fakeStage(body)).toBeNull();
   expect(body.querySelector(".article-interactive")).toBeNull();
-  expect(body.querySelector('img[alt="88 projects on stage"]')).not.toBeNull();
+  expect(body.querySelector('img[alt="85 projects on stage"]')).not.toBeNull();
   expectNoFenceText(body);
 }
 
@@ -356,7 +356,7 @@ describe("an interactive block that opens the article", () => {
     );
     const fallback = page.querySelector('[data-testid="fake-stage-fallback"]')!;
 
-    expect(fallback.querySelector('img[alt="88 projects on stage"]')).not.toBeNull();
+    expect(fallback.querySelector('img[alt="85 projects on stage"]')).not.toBeNull();
     expect(coverImages(page)).toHaveLength(0);
 
     unmount();

@@ -24,7 +24,6 @@ function aProject(overrides: Partial<CastMember> = {}): CastMember {
     url: `https://${slug}.is/`,
     tags: [],
     makers: [],
-    tippedOffBy: null,
     icon: true,
     still: false,
     won: null,
@@ -130,7 +129,7 @@ describe("the 2026 school photo", () => {
 
     const onStage = figures(container).map((b) => b.dataset.slug).sort();
     expect(onStage).toEqual(SNAPSHOT.projects.map((p) => p.slug).sort());
-    expect(onStage).toHaveLength(88);
+    expect(onStage).toHaveLength(85);
   });
 
   it("names the competition every one of the twelve winners won", async () => {
@@ -197,13 +196,12 @@ describe("the 2026 school photo", () => {
     );
   });
 
-  it("credits whoever tipped off a project they did not make", async () => {
-    const snapshot = aSnapshot([aProject({ slug: "erumferd-is", tippedOffBy: "Alex Couper" })]);
+  it("leaves out the maker line for a project with no listed makers", async () => {
+    const snapshot = aSnapshot([aProject({ slug: "roommate", makers: [] })]);
     const container = await mountStage(snapshot);
 
-    await click(figure(container, "erumferd-is"));
+    await click(figure(container, "roommate"));
 
-    expect(openSpotlight().textContent).toContain("Tipped off byAlex Couper");
     expect(openSpotlight().textContent).not.toContain("Made by");
   });
 

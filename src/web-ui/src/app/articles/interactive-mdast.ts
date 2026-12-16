@@ -5,7 +5,7 @@ import type { ContainerDirective } from "mdast-util-directive";
 // `interactive/registry.ts`, holding ordinary markdown as its fallback:
 //
 //     :::interactive{name="school-photo-2026"}
-//     ![88 projects on stage](https://…/photo.jpg)
+//     ![85 projects on stage](https://…/photo.jpg)
 //     :::
 //
 // The fallback is what the email and a reader without the block's code see,

@@ -37,7 +37,7 @@ class TestDeriveSummary:
     def test_summarises_the_content_of_an_interactive_block_not_its_fences(self):
         body = (
             ':::interactive{name="school-photo-2026"}\n'
-            "![88 projects](https://cdn.example/photo.jpg)\n\n"
+            "![85 projects](https://cdn.example/photo.jpg)\n\n"
             "Every project on one stage.\n"
             ":::"
         )

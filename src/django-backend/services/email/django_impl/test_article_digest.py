@@ -28,7 +28,7 @@ from tests.factories import (
 
 INTERACTIVE_BODY = (
     ':::interactive{name="school-photo-2026"}\n'
-    "![88 projects](https://cdn.example/photo.jpg)\n\n"
+    "![85 projects](https://cdn.example/photo.jpg)\n\n"
     "Every project on one stage.\n"
     ":::"
 )
@@ -344,7 +344,7 @@ class TestRenderedTemplates:
         digest = build_article_digest(batch)
         _, text = render_email(digest.template_name, digest.context)
 
-        assert "![88 projects](https://cdn.example/photo.jpg)" in text
+        assert "![85 projects](https://cdn.example/photo.jpg)" in text
         assert ":::" not in text
 
     def test_lead_html_shows_lead_then_the_rest(self):

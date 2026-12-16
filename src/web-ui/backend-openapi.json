@@ -5197,6 +5197,10 @@
             "title": "Groups",
             "type": "array"
           },
+          "is_moderator": {
+            "title": "Is Moderator",
+            "type": "boolean"
+          },
           "opt_in_to_external_promotions": {
             "title": "Opt In To External Promotions",
             "type": "boolean"
@@ -5226,6 +5230,7 @@
           "is_verified",
           "created_at",
           "groups",
+          "is_moderator",
           "opt_in_to_external_promotions",
           "discussion_email_frequency",
           "article_email_frequency",

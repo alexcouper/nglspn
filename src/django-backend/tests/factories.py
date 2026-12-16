@@ -4,6 +4,7 @@ import factory
 import jwt
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.utils import timezone
 
 from apps.articles.models import (
@@ -33,7 +34,12 @@ from apps.projects.models import (
     ReviewStatus,
 )
 from apps.tags.models import Tag, TagCategory, TagStatus
-from apps.users.models import EmailVerificationCode, PasswordResetCode, UserAvatar
+from apps.users.models import (
+    MODERATORS_GROUP,
+    EmailVerificationCode,
+    PasswordResetCode,
+    UserAvatar,
+)
 from services.users.django_impl.query import BROADCAST_CHANNEL_BY_EMAIL_TYPE
 
 User = get_user_model()
@@ -57,6 +63,15 @@ class UserFactory(factory.django.DjangoModelFactory):
         user.set_password(password)
         user.save()
         return user
+
+
+def make_moderator(**kwargs):
+    """A user in the `moderators` group. The group is created on demand because
+    transactional tests flush the row the data migration made."""
+    user = UserFactory(**kwargs)
+    group, _ = Group.objects.get_or_create(name=MODERATORS_GROUP)
+    user.groups.add(group)
+    return user
 
 
 def make_refresh_token(

@@ -8,6 +8,7 @@ from django.contrib.auth.models import (
     PermissionsMixin,
 )
 from django.db import models
+from django.utils.functional import cached_property
 
 from apps.projects.models import UploadStatus
 
@@ -24,6 +25,9 @@ class ArticleEmailFrequency(models.TextChoices):
     DAILY = "daily", "At most every day"
     WEEKLY = "weekly", "At most every week"
     NEVER = "never", "Never"
+
+
+MODERATORS_GROUP = "moderators"
 
 
 class TrustLevel(models.TextChoices):
@@ -128,6 +132,18 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def __str__(self) -> str:
         return self.email
+
+    @cached_property
+    def group_names(self) -> list[str]:
+        # Iterates `groups.all()` so a `prefetch_related("groups")` is honoured,
+        # and caches so `/me` answers `groups` and `is_moderator` in one query.
+        return [group.name for group in self.groups.all()]
+
+    @property
+    def is_moderator(self) -> bool:
+        if not self.is_active:
+            return False
+        return self.is_superuser or MODERATORS_GROUP in self.group_names
 
     @property
     def avatar_url(self) -> str | None:

@@ -83,6 +83,7 @@ function user(overrides: Partial<User> = {}): User {
     avatar_url: null,
     created_at: "2025-03-12T10:00:00Z",
     groups: [],
+    is_moderator: false,
     opt_in_to_external_promotions: true,
     discussion_email_frequency: "hourly",
     article_email_frequency: "hourly",

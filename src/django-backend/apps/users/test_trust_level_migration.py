@@ -13,6 +13,11 @@ def migrate_to(target):
     return executor.loader.project_state(target).apps
 
 
+def migrate_to_latest():
+    executor = MigrationExecutor(connection)
+    migrate_to(executor.loader.graph.leaf_nodes())
+
+
 def make_user(apps, email, **fields):
     User = apps.get_model("users", "User")
     return User.objects.create(email=email, kennitala=None, **fields)
@@ -32,7 +37,7 @@ class TestTrustLevelMigration:
         self.old_apps = migrate_to(BEFORE)
 
     def teardown_method(self):
-        migrate_to(AFTER)
+        migrate_to_latest()
 
     def test_article_trust_maps_to_assumed_and_distrusted(self):
         make_user(self.old_apps, "trusted@example.com", article_trust=True)

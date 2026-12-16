@@ -172,20 +172,29 @@ class KenniClient:
     def _signing_keys(self, discovery: dict[str, Any]) -> list[jwt.PyJWK]:
         """Every failure here is Kenni's: unreachable, not JSON, or a key set
         with nothing in it we can verify a signature with."""
-        jwks = jwt.PyJWKClient(
+        # Fetched here rather than through PyJWKClient, so the request carries
+        # our User-Agent and timeout whatever PyJWT does internally.
+        request = urllib.request.Request(  # noqa: S310 - https URL from discovery
             self._endpoint(discovery, "jwks_uri"),
-            cache_jwk_set=False,
-            headers={"User-Agent": USER_AGENT},
-            timeout=HTTP_TIMEOUT_SECONDS,
+            headers={"Accept": "application/json", "User-Agent": USER_AGENT},
         )
         try:
-            return jwks.get_signing_keys()
-        except jwt.PyJWKClientConnectionError as exc:
-            msg = "Kenni JWKS is unreachable"
+            key_set = jwt.PyJWKSet.from_dict(_open_json(request))
+        except KenniRejectedError as exc:
+            msg = "Kenni JWKS could not be fetched"
             raise KenniUnavailableError(msg) from exc
         except (jwt.PyJWTError, ValueError) as exc:
             msg = "Kenni JWKS has no usable signing key"
             raise KenniUnavailableError(msg) from exc
+        signing_keys = [
+            key
+            for key in key_set.keys
+            if key.public_key_use in ("sig", None) and key.key_id
+        ]
+        if not signing_keys:
+            msg = "Kenni JWKS has no usable signing key"
+            raise KenniUnavailableError(msg)
+        return signing_keys
 
     def _validate(
         self, discovery: dict[str, Any], id_token: str, nonce: str

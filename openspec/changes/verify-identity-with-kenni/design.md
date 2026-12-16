@@ -61,6 +61,9 @@ visible in admin.
 
 `POST /api/auth/kenni/start` makes state, nonce and a PKCE (S256) verifier,
 stores them bound to `user.id` for 10 minutes, and returns `authorize_url`.
+They are stored in a table, `KenniAuthorization`, not the cache: production's
+cache is per process, so a callback served by another worker would not find
+them. One outstanding attempt per user; the callback deletes the row it uses.
 Kenni redirects to the web UI at `/verify-identity/callback?code&state`, which
 posts both to `POST /api/auth/kenni/callback` with the bearer token. The
 backend checks the state belongs to this user, exchanges the code with the
@@ -68,8 +71,10 @@ client secret and verifier, validates the ID token (signature via JWKS,
 `iss`, `aud`, `exp`, `nonce`), reads `national_id`, discards the tokens, and
 applies the rules below.
 
-Both endpoints require a logged-in user. `start` is rate-limited; `callback`
-runs `reject_cross_site` like `login`. Scopes are exactly
+Both endpoints require a logged-in user. `start` is rate-limited to 5 a
+minute and refuses (400) a user who is already identity-verified, so no state
+is ever issued to one and the callback cannot re-verify. `callback` runs
+`reject_cross_site` like `login`. Scopes are exactly
 `openid national_id audkenni_name`; no `offline_access`.
 
 Alternatives: an OIDC library. Not needed for one token exchange;
@@ -90,16 +95,33 @@ number and Kenni's is not an error and not flagged; Kenni's overwrites it.
 The checksum/company check should never fire with Kenni and is cheap.
 
 If both `first_name` and `last_name` are blank, fill them from
-`audkenni_name`.
+`audkenni_name`: the last word is `last_name`, the rest `first_name`.
 
 ### Gate in the auth layer, opt-out per route
 
-The onboarding redirect is a UI check; a bot skips it. So the identity check
-lives once in `api/auth/security.py`: an authenticated request from a user
-without `identity_verified_at` gets 403. The allowlisted routes (`/me`,
-`/refresh`, `/logout`, `/verify-email`, `/resend-verification`, Kenni
-`start` and `callback`) carry an opt-out flag. A new endpoint is blocked by
-default, and a test walks the Ninja router to prove it.
+The onboarding redirect is a UI check; a bot skips it. So the check lives once
+in `api/auth/security.py`: an authenticated request from a user who still owes
+`verify-email` or `verify-identity` gets 403 with
+`{"detail": "...", "onboarding_step": "verify-email" | "verify-identity"}`,
+naming the first step owed. Email verification is gated too, closing the gap
+in [moderation and user trust](../../../docs/2026-12-16-moderation-and-user-trust.md#related-gap-found-while-surveying);
+it is gated with Kenni off as well. The 403 is not in the OpenAPI spec.
+
+Routes opt out with `onboarding_auth`: `GET /me` (not `PUT`, which
+`complete-profile` uses and which comes after `verify-identity`),
+`/verify-email`, `/resend-verification`, Kenni `start` and `callback`.
+`/refresh` and `/logout` take no access token, so the gate never sees them. A
+new endpoint is blocked by default, and a test walks the Ninja router to prove
+it.
+
+Public routes that resolve an optional viewer (`get_optional_user`) treat a
+viewer who owes a gated step as anonymous: no 403, nothing a logged-in viewer
+would see.
+
+The web UI's API client raises an event on a 403 with `onboarding_step`;
+`AuthProvider` reloads `/me` and sends the user to `/onboarding` if a step is
+pending. `/me` is opted out, so the reload cannot raise the event again.
+Notifications are not polled while a step is pending.
 
 Alternative: a check in each router. Rejected: every new endpoint would have
 to remember it.
@@ -107,15 +129,20 @@ to remember it.
 ### Kenni off when unconfigured
 
 `KENNI_ISSUER` unset → the `verify-identity` step is not registered as
-pending and the identity check passes. Production refuses to start without
-it. This keeps dev, CI and e2e free of a Kenni account.
+pending and the identity check passes. This keeps dev, CI and e2e free of a
+Kenni account.
+
+Production refuses to start without it through a gunicorn `on_starting` hook
+(`gunicorn.conf.py`); dev, CI and e2e do not run gunicorn. So the `KENNI_*`
+secrets (Migration Plan step 6) must exist before this change deploys.
 
 ### Staff marking
 
 `UserAdmin` action "Mark identity verified" sets `identity_verified_at=now`,
 `identity_verified_by=staff`, and does not touch `kennitala`. It is also the
 only route for someone without electronic ID. `create_superuser` sets
-`identity_verified_by=staff`; `REQUIRED_FIELDS = ["kennitala"]` goes.
+`identity_verified_at=now` and `identity_verified_by=staff`;
+`REQUIRED_FIELDS = ["kennitala"]` goes. The kennitala is read-only in admin.
 
 ### Register without kennitala
 
@@ -161,36 +188,9 @@ Build order from the design doc:
 6. Register the Kenni app, set secrets in `naglasupan-hq`, turn it on.
 
 Step 1 and the marking of known users must land before step 4 ships, or
-they are locked out.
+they are locked out. The start-up hook means step 6's secrets must be set
+before steps 2–5 deploy, or production does not boot.
 
 ## Open Questions
 
-- **Production start-up vs build order.** "Production must refuse to start
-  without `KENNI_ISSUER`" and "config off by default" in step 2 clash if steps
-  2–5 deploy before step 6 sets the secrets: prod would fail to boot. Decide
-  whether the start-up check lands with step 6.
-- **Email verification in the same gate.** The design says the check *can*
-  also require `is_verified`, closing the gap in
-  [moderation and user trust](../../../docs/2026-12-16-moderation-and-user-trust.md#related-gap-found-while-surveying).
-  Not decided; the specs here gate on identity only.
-- **Public routes with an optional viewer.** Routes that call
-  `get_optional_user` are not "authenticated" in Ninja's sense. Does an
-  unverified viewer get 403 there, get treated as anonymous, or pass as
-  today? "A logged-in, unverified user sees only onboarding" suggests the UI
-  hides them, but the server behaviour is not stated.
-- **`/me` allowlist and methods.** `PUT /api/auth/me` is what
-  `complete-profile` posts to. The allowlist names `/me` without a method;
-  since `verify-identity` (150) runs before `complete-profile` (200) and
-  `audkenni_name` usually fills the names, it matters only when it does not.
-- **`/logout` is already unauthenticated** (keep-users-logged-in), so
-  allowlisting it has no effect. Harmless.
-- **Rate limit on `start`.** No figure given.
-- **Splitting `audkenni_name`** into `first_name` / `last_name`. Not
-  specified.
-- **Callback for an already verified user.** Not covered by the rules table:
-  re-verify, refuse, or no-op.
-- **`create_superuser` and `identity_verified_at`.** The design sets only
-  `identity_verified_by=staff`; the step and gate read
-  `identity_verified_at`. Presumably both, as the admin action does.
-- **403 body.** The gate's error shape, and whether the web UI reacts to it
-  (e.g. sends the user to `/onboarding`), is not stated.
+None.

@@ -173,10 +173,10 @@ SHALL live in `src/i18n/auth/en.json`.
 
 ### Requirement: Authenticated endpoints require identity verification
 Every authenticated endpoint SHALL respond HTTP 403 to a logged-in user who is
-not identity-verified, unless the endpoint is on the allowlist. The check
-SHALL be made once in the authentication layer (`api/auth/security.py`), so
-an endpoint added later is blocked unless it opts out. Requests without a
-login SHALL behave as before.
+not identity-verified or has not verified their email, unless the endpoint is
+on the allowlist. The check SHALL be made once in the authentication layer
+(`api/auth/security.py`), so an endpoint added later is blocked unless it
+opts out. Requests without a login SHALL behave as before.
 
 #### Scenario: Unverified user calls a protected endpoint
 - **WHEN** a logged-in user who is not identity-verified calls an authenticated endpoint outside the allowlist
@@ -190,16 +190,37 @@ login SHALL behave as before.
 - **WHEN** a test walks every authenticated route of the Ninja API as a user who is not identity-verified
 - **THEN** every route outside the allowlist responds HTTP 403
 
+#### Scenario: Unverified email
+- **WHEN** a logged-in user who has not verified their email calls an authenticated endpoint outside the allowlist, whether or not Kenni is configured
+- **THEN** it responds HTTP 403 with `"onboarding_step": "verify-email"`
+
 #### Scenario: Logged-out visitor
 - **WHEN** a visitor with no access token reads a public page
 - **THEN** it behaves as before this change
 
+### Requirement: Gate refusal names the step owed
+The gate's 403 body SHALL be `{"detail": ..., "onboarding_step": ...}`, naming
+the first gated step the user owes (`verify-email` or `verify-identity`).
+
+#### Scenario: Refusal body
+- **WHEN** a logged-in user who has verified their email but not their identity calls a gated endpoint
+- **THEN** the 403 body has `"onboarding_step": "verify-identity"`
+
+### Requirement: Optional viewer who owes a gated step is anonymous
+A public endpoint that resolves an optional viewer SHALL treat a user who owes
+a gated onboarding step as an anonymous visitor, not refuse them.
+
+#### Scenario: Unverified viewer on a public page
+- **WHEN** a logged-in user who is not identity-verified reads a public endpoint that has an optional viewer
+- **THEN** it responds as to an anonymous visitor
+
 ### Requirement: Identity-check allowlist
 These endpoints SHALL opt out of the identity check, declared on the route,
 and SHALL behave for an unverified user as for any user:
-`/api/auth/me`, `/api/auth/refresh`, `/api/auth/logout`,
-`/api/auth/verify-email`, `/api/auth/resend-verification`,
-`/api/auth/kenni/start` and `/api/auth/kenni/callback`.
+`GET /api/auth/me`, `/api/auth/verify-email`,
+`/api/auth/resend-verification`, `/api/auth/kenni/start` and
+`/api/auth/kenni/callback`. `/api/auth/refresh` and `/api/auth/logout` take
+no access token and so never meet the check.
 
 #### Scenario: Unverified user reads /me
 - **WHEN** a logged-in user who is not identity-verified calls `GET /api/auth/me`

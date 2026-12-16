@@ -24,7 +24,7 @@ import jwt
 from services.identity.exceptions import KenniRejectedError, KenniUnavailableError
 
 SCOPE = "openid national_id audkenni_name"
-HTTP_TIMEOUT_SECONDS = 10
+HTTP_TIMEOUT_SECONDS = 5
 # Kenni sits behind Cloudflare, which answers urllib's default
 # "Python-urllib/x.y" agent with 403 (error 1010).
 USER_AGENT = "naglasupan-backend"

@@ -16,6 +16,7 @@ const PRIVATE_ROUTES = [
   "/register",
   "/onboarding",
   "/verify-email",
+  "/verify-identity/callback",
   "/notifications",
   "/profile",
   "/profile/following",

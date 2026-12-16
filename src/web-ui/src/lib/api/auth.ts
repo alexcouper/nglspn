@@ -12,6 +12,7 @@ export type ForgotPasswordResponse = components["schemas"]["ForgotPasswordRespon
 export type ForgotPasswordVerifyResponse = components["schemas"]["ForgotPasswordVerifyResponse"];
 export type ForgotPasswordVerifyError = components["schemas"]["ForgotPasswordVerifyError"];
 export type ResetPasswordResponse = components["schemas"]["ResetPasswordResponse"];
+export type KenniStartResponse = components["schemas"]["KenniStartResponse"];
 
 // Set from the moment a logout clears this browser until the backend has
 // expired the refresh cookie. Script cannot delete an HttpOnly cookie, so a
@@ -133,6 +134,22 @@ export class AuthClient {
   async resendVerification(): Promise<ResendVerificationResponse> {
     return this.client.request<ResendVerificationResponse>("/api/auth/resend-verification", {
       method: "POST",
+    });
+  }
+
+  // Identity verification with Kenni: `start` returns the URL to send the
+  // browser to; Kenni sends it back to /verify-identity/callback, which hands
+  // the code and state to `completeKenniVerification`. The state is single-use.
+  async startKenniVerification(): Promise<KenniStartResponse> {
+    return this.client.request<KenniStartResponse>("/api/auth/kenni/start", {
+      method: "POST",
+    });
+  }
+
+  async completeKenniVerification(code: string, state: string): Promise<User> {
+    return this.client.request<User>("/api/auth/kenni/callback", {
+      method: "POST",
+      body: JSON.stringify({ code, state }),
     });
   }
 

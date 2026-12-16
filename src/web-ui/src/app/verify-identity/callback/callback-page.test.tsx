@@ -358,6 +358,34 @@ describe("/verify-identity/callback", () => {
       expectStartAgainLinkToOnboarding();
     });
 
+    it("continues past the step when the account turns out to be verified already", async () => {
+      landWith(kenniReturn());
+      callbackFails(apiError(400, "Identity already verified"));
+      const verifiedElsewhere = makeUser({
+        identity_verified_at: "2026-12-16T12:00:00Z",
+        pending_onboarding_steps: [],
+      });
+      authState.value.refreshUser = vi.fn().mockResolvedValue(verifiedElsewhere);
+
+      await mountPage();
+
+      expectRedirectedTo("/my-projects");
+      expectNoProblem();
+    });
+
+    it("shows the failure when refreshing the user finds them still unverified", async () => {
+      landWith(kenniReturn());
+      callbackFails(apiError(400));
+      authState.value.refreshUser = vi
+        .fn()
+        .mockResolvedValue(makeUser({ identity_verified_at: null }));
+
+      await mountPage();
+
+      expectProblem("The check didn't go through. Start it again.");
+      expect(router.replace).not.toHaveBeenCalled();
+    });
+
     it("treats a network failure as a generic failure", async () => {
       landWith(kenniReturn());
       callbackFails(new TypeError("Failed to fetch"));

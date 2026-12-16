@@ -28,7 +28,8 @@ class IdentityHandlerInterface(ABC):
         """Redeem `code` for the user's kennitala and mark them verified.
 
         The state is consumed whatever the outcome. Raises `KenniDisabledError`,
-        `KenniUnavailableError`, or an `IdentityVerificationError` subclass.
+        `KenniUnavailableError`, `AlreadyIdentityVerifiedError` if the user was
+        verified since `start`, or an `IdentityVerificationError` subclass.
         """
 
     @abstractmethod

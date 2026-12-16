@@ -481,7 +481,7 @@ def start_kenni_verification(
     auth=onboarding_auth,
     tags=["Authentication"],
 )
-def complete_kenni_verification(
+def complete_kenni_verification(  # noqa: PLR0911 - one return per refusal
     request: HttpRequest,
     payload: KenniCallbackRequest,
 ) -> AbstractUser | tuple[int, Error] | JsonResponse:
@@ -497,6 +497,8 @@ def complete_kenni_verification(
         return 404, Error(detail=str(exc))
     except KennitalaTakenError:
         return 409, Error(detail="This kennitala already has an account.")
+    except AlreadyIdentityVerifiedError as exc:
+        return 400, Error(detail=str(exc))
     except IdentityVerificationError as exc:
         # The reason is ours to read, not the client's; it never holds the
         # kennitala.

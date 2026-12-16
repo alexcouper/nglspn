@@ -30,21 +30,20 @@ class Migration(migrations.Migration):
             name="KenniAuthorization",
             fields=[
                 (
-                    "state",
-                    models.CharField(max_length=64, primary_key=True, serialize=False),
+                    "user",
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        primary_key=True,
+                        related_name="kenni_authorization",
+                        serialize=False,
+                        to=settings.AUTH_USER_MODEL,
+                    ),
                 ),
+                ("state", models.CharField(max_length=64, unique=True)),
                 ("nonce", models.CharField(max_length=64)),
                 ("code_verifier", models.CharField(max_length=128)),
                 ("created_at", models.DateTimeField(auto_now_add=True)),
                 ("expires_at", models.DateTimeField()),
-                (
-                    "user",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.CASCADE,
-                        related_name="kenni_authorizations",
-                        to=settings.AUTH_USER_MODEL,
-                    ),
-                ),
             ],
             options={
                 "db_table": "kenni_authorizations",

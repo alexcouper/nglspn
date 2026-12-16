@@ -51,13 +51,24 @@ export default function VerifyIdentityCallbackPage() {
     let active = true;
     completeKenniVerificationOnce(code, state).then(async (result) => {
       if (!active) return;
-      if (!result.ok) {
-        setFailure(result.failure);
+      if (result.ok) {
+        const freshUser = await refreshUserRef.current().catch(() => null);
+        if (active) {
+          routerRef.current.replace(getPostAuthDestination(freshUser ?? result.user));
+        }
         return;
       }
-      const freshUser = await refreshUserRef.current().catch(() => null);
-      if (active) {
-        routerRef.current.replace(getPostAuthDestination(freshUser ?? result.user));
+      // A callback from another tab may have verified the account first, and
+      // the backend then refuses this one. That user belongs past the step.
+      const freshUser =
+        result.failure === "loggedOut"
+          ? null
+          : await refreshUserRef.current().catch(() => null);
+      if (!active) return;
+      if (freshUser?.identity_verified_at) {
+        routerRef.current.replace(getPostAuthDestination(freshUser));
+      } else {
+        setFailure(result.failure);
       }
     });
     return () => {

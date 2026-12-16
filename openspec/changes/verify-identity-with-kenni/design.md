@@ -63,17 +63,22 @@ visible in admin.
 stores them bound to `user.id` for 10 minutes, and returns `authorize_url`.
 They are stored in a table, `KenniAuthorization`, not the cache: production's
 cache is per process, so a callback served by another worker would not find
-them. One outstanding attempt per user; the callback deletes the row it uses.
+them. One outstanding attempt per user, enforced by keying the row on the
+user: a second `start` overwrites it. The callback deletes the row it uses.
 Kenni redirects to the web UI at `/verify-identity/callback?code&state`, which
 posts both to `POST /api/auth/kenni/callback` with the bearer token. The
 backend checks the state belongs to this user, exchanges the code with the
 client secret and verifier, validates the ID token (signature via JWKS,
-`iss`, `aud`, `exp`, `nonce`), reads `national_id`, discards the tokens, and
-applies the rules below.
+`iss`, `aud`, `exp`, `nonce`; 30 s clock leeway), reads `national_id`,
+discards the tokens, and applies the rules below. A JWKS with no usable signing
+key is Kenni's fault (503); a key that does not verify the signature is a bad
+token (400).
 
 Both endpoints require a logged-in user. `start` is rate-limited to 5 a
-minute and refuses (400) a user who is already identity-verified, so no state
-is ever issued to one and the callback cannot re-verify. `callback` runs
+minute and refuses (400) a user who is already identity-verified. The callback
+re-reads the user under a row lock when it saves and refuses (400) one
+verified since `start`, so an account verified in another tab cannot be
+re-verified or have its kennitala changed. `callback` runs
 `reject_cross_site` like `login`. Scopes are exactly
 `openid national_id audkenni_name`; no `offline_access`.
 
@@ -85,12 +90,14 @@ Alternatives: an OIDC library. Not needed for one token exchange;
 | Case | Result |
 |------|--------|
 | `national_id` on no other account | Save it, set `identity_verified_at`, `identity_verified_by=kenni` |
-| On another **verified** account | Refuse: "This kennitala already has an account." Log the user id pair, no number |
-| On another **unverified** account | Clear it there, save it here, verify. Log it |
+| On another account **verified by Kenni** | Refuse: "This kennitala already has an account." Log the user id pair, no number |
+| On another account that is **unverified or staff-verified** | Clear it there (staff verification stays), save it here, verify. Log the user id pair, no number |
 | Fails the kennitala checksum, or first digit 4–7 (company) | Refuse |
 
 The proven number wins over a typed one because the typed one was never
-proven and carries no information. A mismatch between the user's own typed
+proven and carries no information. Staff marking vouches for the person, not
+the number they typed, so it does not protect the number; otherwise a typed
+number on a staff-marked account would lock out its real owner for good. A mismatch between the user's own typed
 number and Kenni's is not an error and not flagged; Kenni's overwrites it.
 The checksum/company check should never fire with Kenni and is cheap.
 

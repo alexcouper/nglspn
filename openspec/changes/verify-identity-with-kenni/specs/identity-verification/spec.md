@@ -28,11 +28,17 @@ SHALL keep its meaning of email verified. `kennitala` SHALL stay
 `POST /api/auth/kenni/start` SHALL require a logged-in user and SHALL be
 rate-limited. It SHALL create a state, a nonce and a PKCE S256 verifier, store
 them bound to the user's id for 10 minutes, and return an `authorize_url`
-requesting exactly the scopes `openid national_id audkenni_name`.
+requesting exactly the scopes `openid national_id audkenni_name`. A user SHALL
+have at most one outstanding state, enforced by the database; a new `start`
+SHALL replace the earlier one.
 
 #### Scenario: Start returns an authorize URL
 - **WHEN** a logged-in user calls `POST /api/auth/kenni/start`
 - **THEN** the response contains an `authorize_url` with a state, a nonce, an S256 code challenge and scope `openid national_id audkenni_name`
+
+#### Scenario: Second start replaces the first
+- **WHEN** a user calls `start` twice
+- **THEN** only the state from the second call is outstanding
 
 #### Scenario: Start without a login
 - **WHEN** `POST /api/auth/kenni/start` is called with no access token
@@ -71,6 +77,16 @@ user.
 - **WHEN** the callback receives a request with `Sec-Fetch-Site: cross-site`
 - **THEN** it responds HTTP 403
 
+### Requirement: Callback refuses a user already verified
+The callback SHALL re-read the user under a row lock when it saves, and SHALL
+refuse a user who is already identity-verified with HTTP 400 "Identity already
+verified", changing no account. The web UI SHALL send a user it finds
+identity-verified after a refused callback past the step, not to an error.
+
+#### Scenario: User verified since start
+- **WHEN** the callback is posted for a user who became identity-verified after `start`
+- **THEN** it responds HTTP 400 "Identity already verified" and neither the user nor any other account changes
+
 ### Requirement: Kenni returns to the web UI
 Kenni SHALL redirect to the web UI at `/verify-identity/callback`, not to the
 backend. That page SHALL post `code` and `state` to
@@ -98,26 +114,34 @@ or flag, and SHALL set `identity_verified_at` to now and
 - **WHEN** the user had typed a different kennitala at registration
 - **THEN** Kenni's number replaces it and the callback succeeds
 
-### Requirement: Callback refuses a kennitala held by a verified account
-When the `national_id` is on another identity-verified account, the callback
-SHALL refuse with "This kennitala already has an account.", change neither
-account, and log the pair of user ids without the number.
+### Requirement: Callback refuses a kennitala held by a Kenni-verified account
+When the `national_id` is on another account verified by Kenni
+(`identity_verified_by=kenni`), the callback SHALL refuse with "This kennitala
+already has an account.", change neither account, and log the pair of user ids
+without the number.
 
-#### Scenario: Number on another verified account
-- **WHEN** the callback receives a `national_id` held by another identity-verified account
+#### Scenario: Number on another Kenni-verified account
+- **WHEN** the callback receives a `national_id` held by another account verified by Kenni
 - **THEN** the callback is refused with "This kennitala already has an account."
 - **AND** neither account changes
 - **AND** the log line names both user ids and not the number
 
 ### Requirement: A proven kennitala wins over a typed one
-When the `national_id` is on another account that is not identity-verified,
-the callback SHALL clear it on that account, save it on this one, verify this
-one as for an unclaimed number, and log the event.
+When the `national_id` is on another account that is not identity-verified, or
+was verified by staff, the callback SHALL clear it on that account, save it on
+this one, verify this one as for an unclaimed number, and log the pair of user
+ids without the number. Staff verification does not prove the number, so the
+other account keeps its staff verification and loses only the kennitala.
 
 #### Scenario: Number typed on another unverified account
 - **WHEN** the callback receives a `national_id` that another account typed and never proved
 - **THEN** the other account's kennitala is cleared, the number is saved on this account and this account is verified
 - **AND** the event is logged without the number
+
+#### Scenario: Number typed on a staff-verified account
+- **WHEN** the callback receives a `national_id` held by another account that staff marked identity-verified
+- **THEN** the other account's kennitala is cleared and its staff verification kept, the number is saved on this account and this account is verified
+- **AND** the log names both user ids and not the number
 
 ### Requirement: Callback refuses company and invalid numbers
 The callback SHALL refuse a `national_id` that fails the kennitala checksum or

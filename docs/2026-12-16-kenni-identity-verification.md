@@ -104,8 +104,8 @@ OIDC library needed for one token exchange.
 | Case | Result |
 |------|--------|
 | `national_id` not on any other account | Save it, set `identity_verified_at`, `identity_verified_by=kenni` |
-| Same number on another **verified** account | Refuse: "This kennitala already has an account." Log the user id pair, no number |
-| Same number on another **unverified** account (typed, never proven) | The proven one wins: clear it on the other account, save it here. Log it |
+| Same number on another account **verified by Kenni** | Refuse: "This kennitala already has an account." Log the user id pair, no number |
+| Same number on another account **unverified or staff-verified** (typed, never proven) | The proven one wins: clear it on the other account (a staff verification stays), save it here. Log the user id pair, no number |
 | Fails kennitala checksum, or first digit 4–7 (company) | Refuse. Should not happen with Kenni; cheap to check |
 
 If the user's first and last name are blank, fill them from `audkenni_name`.
@@ -152,7 +152,9 @@ KENNI_REDIRECT_URI    https://naglasupan.is/verify-identity/callback
 
 Register one redirect URI per environment (prod, local
 `http://localhost:3000/...`). If `KENNI_ISSUER` is unset the step is hidden
-and `require_identity_verified` passes, so dev, CI and e2e run without Kenni.
+and never pending, so `blocking_onboarding_step` (the `gates_api` check that
+every route not on `onboarding_auth` runs) does not refuse for it; dev, CI and
+e2e run without Kenni.
 Production must refuse to start without it.
 
 ## Privacy

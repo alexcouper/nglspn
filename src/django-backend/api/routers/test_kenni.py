@@ -15,6 +15,7 @@ from typing import Any
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 from hamcrest import (
     assert_that,
@@ -84,6 +85,7 @@ class IssuedCode:
 class FakeKenni:
     signing_key: Any
     kid: str = "kenni-test-key"
+    key_use: str = "sig"
     auth_methods: tuple[str, ...] = ("client_secret_basic", "client_secret_post")
     down: bool = False
     status_for: dict[str, int] = field(default_factory=dict)
@@ -146,7 +148,9 @@ class FakeKenni:
         public = jwt.algorithms.RSAAlgorithm.to_jwk(
             self.signing_key.public_key(), as_dict=True
         )
-        return {"keys": [{**public, "kid": self.kid, "alg": "RS256", "use": "sig"}]}
+        return {
+            "keys": [{**public, "kid": self.kid, "alg": "RS256", "use": self.key_use}]
+        }
 
     def _token(self, request: urllib.request.Request) -> FakeResponse:
         form = dict(urllib.parse.parse_qsl(request.data.decode()))
@@ -245,6 +249,38 @@ def identity_verified_user(**kwargs):
     )
 
 
+def staff_verified_user(**kwargs):
+    return UserFactory(
+        identity_verified_at=timezone.now(),
+        identity_verified_by=IdentityVerifier.STAFF,
+        **kwargs,
+    )
+
+
+def outstanding_authorization(user, **kwargs):
+    return KenniAuthorization.objects.create(
+        user=user,
+        state=secrets.token_urlsafe(32),
+        nonce="nonce",
+        code_verifier="verifier",
+        expires_at=timezone.now() + timedelta(minutes=10),
+        **kwargs,
+    )
+
+
+def verified_by_kenni_elsewhere(user, kennitala) -> None:
+    """What another tab's callback, finishing first, leaves in the database."""
+    type(user).objects.filter(pk=user.pk).update(
+        kennitala=kennitala,
+        identity_verified_at=timezone.now(),
+        identity_verified_by=IdentityVerifier.KENNI,
+    )
+
+
+def seconds_from_now(seconds: int) -> int:
+    return int(time.time()) + seconds
+
+
 def bearer(user) -> dict[str, str]:
     return {"HTTP_AUTHORIZATION": f"Bearer {create_access_token(user.id)}"}
 
@@ -302,6 +338,15 @@ def assert_not_identity_verified(user) -> None:
     user.refresh_from_db()
     assert_that(user.identity_verified_at, none())
     assert_that(user.identity_verified_by, equal_to(""))
+
+
+def assert_holds_kennitala(user, kennitala) -> None:
+    user.refresh_from_db()
+    assert_that(user.kennitala, equal_to(kennitala))
+
+
+def assert_outstanding_authorizations(user, count) -> None:
+    assert_that(KenniAuthorization.objects.filter(user=user).count(), equal_to(count))
 
 
 def assert_error(response, status, detail=None) -> None:
@@ -373,6 +418,28 @@ class TestStart:
 
         assert_verification_failed(callback(client, user, old_code, old_state))
 
+    def test_starting_twice_leaves_one_outstanding_attempt_the_latest(
+        self, client, kenni
+    ) -> None:
+        user = unverified_user()
+        authorize_url_for(client, user)
+
+        _, latest_state = kenni.log_in(authorize_url_for(client, user))
+
+        assert_outstanding_authorizations(user, 1)
+        assert_that(
+            KenniAuthorization.objects.get(user=user).state, equal_to(latest_state)
+        )
+
+    def test_the_database_refuses_a_second_outstanding_attempt_for_a_user(
+        self,
+    ) -> None:
+        user = unverified_user()
+        outstanding_authorization(user)
+
+        with pytest.raises(IntegrityError), transaction.atomic():
+            outstanding_authorization(user)
+
     def test_is_404_when_kenni_is_off(self, client, kenni_off) -> None:
         assert_error(start(client, unverified_user()), 404)
 
@@ -424,7 +491,7 @@ class TestCallbackRules:
         assert_that(response.status_code, equal_to(200))
         assert_identity_verified_by_kenni(user, KENNITALA)
 
-    def test_kennitala_on_another_verified_account_is_refused(
+    def test_kennitala_on_an_account_verified_by_kenni_is_refused(
         self, client, kenni, caplog
     ) -> None:
         holder = identity_verified_user(kennitala=KENNITALA)
@@ -456,6 +523,41 @@ class TestCallbackRules:
         assert_that(squatter.kennitala, none())
         assert_that(caplog.text, contains_string(str(squatter.id)))
         assert_never_logged(caplog, KENNITALA)
+
+    def test_kennitala_typed_on_a_staff_verified_account_moves_to_this_one(
+        self, client, kenni, caplog
+    ) -> None:
+        staff_marked = staff_verified_user(kennitala=KENNITALA)
+        user = unverified_user(kennitala=None)
+
+        with caplog.at_level(logging.INFO):
+            response = verify_with_kenni(client, kenni, user, national_id=KENNITALA)
+
+        assert_that(response.status_code, equal_to(200))
+        assert_identity_verified_by_kenni(user, KENNITALA)
+        staff_marked.refresh_from_db()
+        assert_that(staff_marked.kennitala, none())
+        assert_that(staff_marked.identity_verified_at, not_none())
+        assert_that(staff_marked.identity_verified_by, equal_to(IdentityVerifier.STAFF))
+        assert_that(caplog.text, contains_string(str(user.id)))
+        assert_that(caplog.text, contains_string(str(staff_marked.id)))
+        assert_never_logged(caplog, KENNITALA)
+
+    def test_a_user_verified_since_starting_is_refused_and_nothing_changes(
+        self, client, kenni
+    ) -> None:
+        squatter = unverified_user(kennitala=OTHER_KENNITALA)
+        user = unverified_user(kennitala=None)
+        code, state = kenni.log_in(
+            authorize_url_for(client, user), national_id=OTHER_KENNITALA
+        )
+        verified_by_kenni_elsewhere(user, KENNITALA)
+
+        response = callback(client, user, code, state)
+
+        assert_error(response, 400, "Identity already verified")
+        assert_identity_verified_by_kenni(user, KENNITALA)
+        assert_holds_kennitala(squatter, OTHER_KENNITALA)
 
     def test_a_company_kennitala_is_refused(self, client, kenni) -> None:
         user = unverified_user()
@@ -590,7 +692,7 @@ class TestCallbackIdToken:
         assert_verification_failed(response)
         assert_not_identity_verified(user)
 
-    def test_a_token_signed_by_another_key_is_refused(
+    def test_a_token_whose_signature_does_not_match_kennis_key_is_refused(
         self, client, kenni, stranger_key
     ) -> None:
         user = unverified_user()
@@ -627,6 +729,49 @@ class TestCallbackIdToken:
         )
 
         assert_verification_failed(response)
+
+    def test_a_token_issued_by_a_clock_slightly_ahead_is_accepted(
+        self, client, kenni
+    ) -> None:
+        user = unverified_user()
+
+        response = verify_with_kenni(client, kenni, user, iat=seconds_from_now(10))
+
+        assert_that(response.status_code, equal_to(200))
+        assert_identity_verified_by_kenni(user, KENNITALA)
+
+    def test_a_token_issued_beyond_the_clock_leeway_is_refused(
+        self, client, kenni
+    ) -> None:
+        user = unverified_user()
+
+        response = verify_with_kenni(client, kenni, user, iat=seconds_from_now(120))
+
+        assert_verification_failed(response)
+        assert_not_identity_verified(user)
+
+    def test_a_token_expired_within_the_clock_leeway_is_accepted(
+        self, client, kenni
+    ) -> None:
+        user = unverified_user()
+
+        response = verify_with_kenni(
+            client, kenni, user, iat=seconds_from_now(-300), exp=seconds_from_now(-10)
+        )
+
+        assert_that(response.status_code, equal_to(200))
+
+    def test_a_token_expired_beyond_the_clock_leeway_is_refused(
+        self, client, kenni
+    ) -> None:
+        user = unverified_user()
+
+        response = verify_with_kenni(
+            client, kenni, user, iat=seconds_from_now(-360), exp=seconds_from_now(-60)
+        )
+
+        assert_verification_failed(response)
+        assert_not_identity_verified(user)
 
     def test_a_token_without_national_id_is_refused(self, client, kenni) -> None:
         user = unverified_user()
@@ -698,6 +843,14 @@ class TestCallbackWhenKenniFails:
         kenni.status_for[JWKS_URI] = 503
 
         assert_kenni_unavailable(callback(client, user, code, state))
+
+    def test_a_jwks_with_no_signing_key_is_a_clean_503(self, client, kenni) -> None:
+        user = unverified_user()
+        code, state = kenni.log_in(authorize_url_for(client, user))
+        kenni.key_use = "enc"
+
+        assert_kenni_unavailable(callback(client, user, code, state))
+        assert_not_identity_verified(user)
 
 
 @pytest.mark.django_db

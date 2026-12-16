@@ -103,15 +103,20 @@ class DjangoIdentityHandler(IdentityHandlerInterface):
         )
 
         now = timezone.now()
-        # One outstanding attempt per user; expired ones go for everyone.
-        KenniAuthorization.objects.filter(user=user).delete()
         KenniAuthorization.objects.filter(expires_at__lte=now).delete()
-        KenniAuthorization.objects.create(
-            state=state,
+        # The row is keyed by user, so this replaces any earlier attempt. Two
+        # concurrent starts meet at the primary key: the loser's insert raises
+        # IntegrityError, which update_or_create catches and turns into an
+        # update, so the later write wins and one state stays live.
+        KenniAuthorization.objects.update_or_create(
             user=user,
-            nonce=nonce,
-            code_verifier=code_verifier,
-            expires_at=now + AUTHORIZATION_LIFETIME,
+            defaults={
+                "state": state,
+                "nonce": nonce,
+                "code_verifier": code_verifier,
+                "created_at": now,
+                "expires_at": now + AUTHORIZATION_LIFETIME,
+            },
         )
         return url
 
@@ -159,15 +164,30 @@ class DjangoIdentityHandler(IdentityHandlerInterface):
     ) -> None:
         user_model = get_user_model()
         with transaction.atomic():
+            # Re-read under a lock: a callback from another tab may have
+            # verified this account since the request began.
+            caller = user_model.objects.select_for_update().get(pk=user.pk)
+            if caller.is_identity_verified:
+                logger.warning(
+                    "Kenni verification refused: account already verified",
+                    extra={"user_id": str(user.id)},
+                )
+                raise AlreadyIdentityVerifiedError
             holder = (
                 user_model.objects.select_for_update()
                 .filter(kennitala=national_id)
                 .exclude(pk=user.pk)
                 .first()
             )
-            if holder is not None and holder.is_identity_verified:
+            # Only Kenni proves a kennitala. Staff verification vouches for the
+            # person, not for the number they typed, so it does not protect it.
+            if (
+                holder is not None
+                and holder.identity_verified_by == IdentityVerifier.KENNI
+            ):
                 logger.warning(
-                    "Kenni verification refused: kennitala held by a verified account",
+                    "Kenni verification refused: kennitala held by an account "
+                    "Kenni verified",
                     extra={"user_id": str(user.id), "holder_id": str(holder.id)},
                 )
                 raise KennitalaTakenError

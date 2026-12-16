@@ -230,17 +230,22 @@ class UserAvatar(models.Model):
 
 
 class KenniAuthorization(models.Model):
-    """One outstanding Kenni login, from `start` until its callback.
+    """The one outstanding Kenni login a user can have, from `start` until its
+    callback.
 
     In the database, not the cache: the cache is per-process, and the callback
     may reach a different worker or a restarted pod. The callback deletes the
-    row before it does anything else, so a state is good for one attempt.
+    row before it does anything else, so a state is good for one attempt. Keyed
+    by user, so a second `start` replaces the first rather than adding to it.
     """
 
-    state = models.CharField(max_length=64, primary_key=True)
-    user = models.ForeignKey(
-        User, on_delete=models.CASCADE, related_name="kenni_authorizations"
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        primary_key=True,
+        related_name="kenni_authorization",
     )
+    state = models.CharField(max_length=64, unique=True)
     nonce = models.CharField(max_length=64)
     code_verifier = models.CharField(max_length=128)
     created_at = models.DateTimeField(auto_now_add=True)

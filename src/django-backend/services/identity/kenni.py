@@ -31,6 +31,7 @@ ID_TOKEN_ALGORITHMS = ["RS256", "PS256", "ES256"]
 # What a token endpoint answers for a bad, used or expired code. Anything else
 # (401 for a wrong client secret, 5xx) is our config or their outage.
 BAD_REQUEST = 400
+CLOCK_LEEWAY_SECONDS = 30
 
 
 @dataclass(frozen=True)
@@ -161,29 +162,37 @@ class KenniClient:
             raise KenniRejectedError(msg)
         return id_token
 
-    def _validate(
-        self, discovery: dict[str, Any], id_token: str, nonce: str
-    ) -> dict[str, Any]:
+    def _signing_keys(self, discovery: dict[str, Any]) -> list[jwt.PyJWK]:
+        """Every failure here is Kenni's: unreachable, not JSON, or a key set
+        with nothing in it we can verify a signature with."""
         jwks = jwt.PyJWKClient(
             self._endpoint(discovery, "jwks_uri"),
             cache_jwk_set=False,
             timeout=HTTP_TIMEOUT_SECONDS,
         )
         try:
-            signing_key = jwks.get_signing_key_from_jwt(id_token)
+            return jwks.get_signing_keys()
         except jwt.PyJWKClientConnectionError as exc:
             msg = "Kenni JWKS is unreachable"
             raise KenniUnavailableError(msg) from exc
-        except jwt.PyJWKClientError as exc:
-            # No key with the token's kid: not a token Kenni signed.
-            msg = "ID token signing key is not in Kenni's JWKS"
-            raise KenniRejectedError(msg) from exc
+        except (jwt.PyJWTError, ValueError) as exc:
+            msg = "Kenni JWKS has no usable signing key"
+            raise KenniUnavailableError(msg) from exc
+
+    def _validate(
+        self, discovery: dict[str, Any], id_token: str, nonce: str
+    ) -> dict[str, Any]:
+        signing_keys = self._signing_keys(discovery)
+        try:
+            kid = jwt.get_unverified_header(id_token).get("kid")
         except jwt.InvalidTokenError as exc:
             msg = "ID token is malformed"
             raise KenniRejectedError(msg) from exc
-        except (jwt.PyJWTError, ValueError) as exc:
-            msg = "Kenni JWKS is unusable"
-            raise KenniUnavailableError(msg) from exc
+        signing_key = next((key for key in signing_keys if key.key_id == kid), None)
+        if signing_key is None:
+            # Kenni has signing keys, just not this one: not a token it signed.
+            msg = "ID token signing key is not in Kenni's JWKS"
+            raise KenniRejectedError(msg)
 
         try:
             claims = jwt.decode(
@@ -192,6 +201,8 @@ class KenniClient:
                 algorithms=ID_TOKEN_ALGORITHMS,
                 audience=self.config.client_id,
                 issuer=self.config.issuer,
+                # For a Kenni clock a little ahead of or behind ours.
+                leeway=CLOCK_LEEWAY_SECONDS,
                 options={"require": ["exp", "iat", "iss", "aud", "nonce"]},
             )
         except jwt.InvalidTokenError as exc:

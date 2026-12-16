@@ -6,7 +6,8 @@ number. This design makes a new account prove a real Icelandic kennitala once,
 through [Kenni](https://www.kenni.is) (rafræn skilríki / Auðkennisappið). Until
 it has, the account can do nothing but finish onboarding.
 
-Status: design, not started. It becomes an OpenSpec change when work begins.
+Status: in progress as OpenSpec change
+[`verify-identity-with-kenni`](../openspec/changes/verify-identity-with-kenni/proposal.md).
 
 ## Scope
 

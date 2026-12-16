@@ -1,0 +1,1774 @@
+{
+ "year": 2026,
+ "assetBase": "/year-in-review-2026",
+ "competitions": [
+  {
+   "slug": "laukur",
+   "name": "Laukur",
+   "decidedOn": "2026-01-24",
+   "entries": 10
+  },
+  {
+   "slug": "gulrot",
+   "name": "Gulrót",
+   "decidedOn": "2026-02-18",
+   "entries": 7
+  },
+  {
+   "slug": "selleri",
+   "name": "Sellerí",
+   "decidedOn": "2026-03-11",
+   "entries": 8
+  },
+  {
+   "slug": "kartafla",
+   "name": "Kartafla",
+   "decidedOn": "2026-04-08",
+   "entries": 7
+  },
+  {
+   "slug": "hvitlaukur",
+   "name": "Hvítlaukur",
+   "decidedOn": "2026-05-03",
+   "entries": 8
+  },
+  {
+   "slug": "linsubaunir",
+   "name": "Linsubaunir",
+   "decidedOn": "2026-05-31",
+   "entries": 10
+  },
+  {
+   "slug": "naepa",
+   "name": "Næpa",
+   "decidedOn": "2026-06-29",
+   "entries": 5
+  },
+  {
+   "slug": "chili",
+   "name": "Chili",
+   "decidedOn": "2026-07-29",
+   "entries": 8
+  },
+  {
+   "slug": "spinat",
+   "name": "Spínat",
+   "decidedOn": "2026-08-30",
+   "entries": 4
+  },
+  {
+   "slug": "sveppur",
+   "name": "Sveppur",
+   "decidedOn": "2026-09-30",
+   "entries": 6
+  },
+  {
+   "slug": "tomatur",
+   "name": "Tómatur",
+   "decidedOn": "2026-10-28",
+   "entries": 4
+  },
+  {
+   "slug": "grasker",
+   "name": "Grasker",
+   "decidedOn": "2026-12-02",
+   "entries": 7
+  }
+ ],
+ "projects": [
+  {
+   "slug": "naglasupan",
+   "title": "Naglasúpan",
+   "tagline": "Byggjum, deilum, vöxum saman.",
+   "posted": "2025-12-18",
+   "url": "https://naglasupan.is",
+   "tags": [
+    "Community Booster",
+    "Django",
+    "Next.js",
+    "Open Source",
+    "PostgreSQL"
+   ],
+   "makers": [
+    "Alex Couper"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "smakk-app",
+   "title": "smakk.app",
+   "tagline": null,
+   "posted": "2025-12-30",
+   "url": "https://smakk.app/",
+   "tags": [],
+   "makers": [
+    "Valgeir Björnsson"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "accessibility-scanner",
+   "title": "Accessibility Scanner",
+   "tagline": null,
+   "posted": "2026-01-02",
+   "url": "https://github.com/koddsson/accessibility-scanner",
+   "tags": [
+    "Library",
+    "Open Source",
+    "Society Impact"
+   ],
+   "makers": [
+    "Kristján Oddsson"
+   ],
+   "tippedOffBy": null,
+   "icon": false,
+   "still": false,
+   "won": null
+  },
+  {
+   "slug": "gasvaktin",
+   "title": "Gasvaktin",
+   "tagline": "Automated price comparison tool for petrol stations across Iceland",
+   "posted": "2026-01-02",
+   "url": "https://github.com/gasvaktin/gasvaktin",
+   "tags": [
+    "Open Source",
+    "Society Impact"
+   ],
+   "makers": [
+    "Sveinn Flóki Guðmundsson"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "loka-ord",
+   "title": "Loka-Orð",
+   "tagline": "Frjálst gagnasafn yfir íslensk orð, beygingamyndir og samsetningu þeirra og fleira",
+   "posted": "2026-01-02",
+   "url": "https://github.com/Loknar/loka-ord",
+   "tags": [
+    "JSON",
+    "Library",
+    "Open Source",
+    "Python",
+    "SQLAlchemy"
+   ],
+   "makers": [
+    "Sveinn Flóki Guðmundsson"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "proto",
+   "title": "Prótó",
+   "tagline": null,
+   "posted": "2026-01-11",
+   "url": "https://proto.is",
+   "tags": [
+    "Community Booster"
+   ],
+   "makers": [
+    "Rúnar Vestmann"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "wheretolearnicelandic-org",
+   "title": "wheretolearnicelandic.org",
+   "tagline": null,
+   "posted": "2026-01-11",
+   "url": "https://wheretolearnicelandic.org",
+   "tags": [
+    "Society Impact"
+   ],
+   "makers": [
+    "Patrick P."
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "digitalmap-atli-io",
+   "title": "digitalmap.atli.io",
+   "tagline": null,
+   "posted": "2026-01-12",
+   "url": "https://digitalmap.atli.io/",
+   "tags": [
+    "Society Impact"
+   ],
+   "makers": [
+    "Atli Þór Jóhannsson"
+   ],
+   "tippedOffBy": null,
+   "icon": false,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "open-mannvaen-is",
+   "title": "open.mannvaen.is",
+   "tagline": null,
+   "posted": "2026-01-12",
+   "url": "https://open.mannvaen.is/",
+   "tags": [
+    "Community Booster",
+    "Idea",
+    "Neon",
+    "Next.js",
+    "PostgreSQL"
+   ],
+   "makers": [
+    "Atli Þór Jóhannsson"
+   ],
+   "tippedOffBy": null,
+   "icon": false,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "morphvox-net",
+   "title": "morphvox.net",
+   "tagline": null,
+   "posted": "2026-01-12",
+   "url": "https://morphvox.net/",
+   "tags": [
+    "Open Source"
+   ],
+   "makers": [
+    "Alexander Guðmundsson"
+   ],
+   "tippedOffBy": null,
+   "icon": false,
+   "still": true,
+   "won": "laukur"
+  },
+  {
+   "slug": "rastimar-golf-is",
+   "title": "rastimar.golf.is",
+   "tagline": null,
+   "posted": "2026-02-03",
+   "url": "https://rastimar.golf.is/",
+   "tags": [
+    "Node.js",
+    "PostgreSQL",
+    "Remix",
+    "Society Impact",
+    "Tailwind"
+   ],
+   "makers": [
+    "Elías Gíslason"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": "gulrot"
+  },
+  {
+   "slug": "rocketleague-is",
+   "title": "rocketleague.is",
+   "tagline": null,
+   "posted": "2026-02-06",
+   "url": "https://www.rocketleague.is/",
+   "tags": [
+    "Next.js",
+    "PostgreSQL",
+    "Supabase",
+    "Tailwind"
+   ],
+   "makers": [],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "codeclip-link",
+   "title": "codeclip.link",
+   "tagline": null,
+   "posted": "2026-02-08",
+   "url": "https://www.codeclip.link/",
+   "tags": [
+    "Next.js",
+    "PostgreSQL",
+    "React",
+    "Supabase",
+    "Tailwind"
+   ],
+   "makers": [
+    "Egill Snorrason"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "roommate",
+   "title": "roommate",
+   "tagline": null,
+   "posted": "2026-02-16",
+   "url": "https://github.com/finnure/roommate",
+   "tags": [],
+   "makers": [],
+   "tippedOffBy": null,
+   "icon": false,
+   "still": false,
+   "won": null
+  },
+  {
+   "slug": "synapse-watch-ai-agents-think-in-real-time",
+   "title": "Synapse - Watch AI Agents Think in Real-Time",
+   "tagline": null,
+   "posted": "2026-02-16",
+   "url": "https://synapse.andri.is/",
+   "tags": [
+    "Docker",
+    "Next.js",
+    "Open Source",
+    "React",
+    "Tailwind"
+   ],
+   "makers": [
+    "Andri Pétur"
+   ],
+   "tippedOffBy": null,
+   "icon": false,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "tensions",
+   "title": "Tensions",
+   "tagline": null,
+   "posted": "2026-02-17",
+   "url": "https://tensions.app",
+   "tags": [
+    "Firebase",
+    "Firestore",
+    "React",
+    "Tool",
+    "TypeScript"
+   ],
+   "makers": [
+    "Skúli Arnlaugsson"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "whats-for-dinner-huh-working-title",
+   "title": "Whats for dinner, huh? - Working title",
+   "tagline": null,
+   "posted": "2026-02-18",
+   "url": "https://gemini.google.com/share/0e6c6e6c887a",
+   "tags": [
+    "Mobile App",
+    "Society Impact"
+   ],
+   "makers": [],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "clusters",
+   "title": "Clusters",
+   "tagline": null,
+   "posted": "2026-02-19",
+   "url": "https://clusters.bugsnark.com",
+   "tags": [
+    "Next.js",
+    "REST API",
+    "React",
+    "Supabase"
+   ],
+   "makers": [],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": false,
+   "won": null
+  },
+  {
+   "slug": "leiksvaedi-is",
+   "title": "Leiksvæði.is",
+   "tagline": "Uppgötvaðu og kortlegðu leiksvæði um allt land",
+   "posted": "2026-02-20",
+   "url": "https://www.leiksvæði.is/",
+   "tags": [
+    "Next.js",
+    "Node.js",
+    "Society Impact",
+    "Supabase",
+    "Tailwind"
+   ],
+   "makers": [
+    "Skúli Arnarsson"
+   ],
+   "tippedOffBy": null,
+   "icon": false,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "code-snippet-manager",
+   "title": "Code Snippet Manager",
+   "tagline": "Your code, always findable.",
+   "posted": "2026-03-03",
+   "url": "https://code-snippet-managment.vercel.app",
+   "tags": [
+    ".NET 10 Web API",
+    "Developer tool",
+    "Neon",
+    "Next.js",
+    "NextAuth"
+   ],
+   "makers": [
+    "Jason Guðnason"
+   ],
+   "tippedOffBy": null,
+   "icon": false,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "postwall-app",
+   "title": "postwall.app",
+   "tagline": "A collaborative whiteboard for your stickies!",
+   "posted": "2026-03-04",
+   "url": "https://postwall.app",
+   "tags": [
+    "Firebase",
+    "Firestore",
+    "React",
+    "Tool",
+    "Vite"
+   ],
+   "makers": [
+    "Skúli Arnlaugsson"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "boardroomkids-vercel-app",
+   "title": "boardroomkids.vercel.app",
+   "tagline": "Tiny tools for big thinkers",
+   "posted": "2026-03-07",
+   "url": "https://boardroomkids.vercel.app/",
+   "tags": [
+    "Next.js",
+    "Vercel"
+   ],
+   "makers": [
+    "Björn Guðmundsson"
+   ],
+   "tippedOffBy": null,
+   "icon": false,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "keep-is",
+   "title": "keep.is",
+   "tagline": "A private timeline for your life.",
+   "posted": "2026-03-08",
+   "url": "https://www.keep.is",
+   "tags": [
+    "Mature",
+    "Nuxt",
+    "Supabase",
+    "Tailwind",
+    "Vercel"
+   ],
+   "makers": [
+    "Valgeir Björnsson"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": "selleri"
+  },
+  {
+   "slug": "minskimun-is",
+   "title": "minskimun.is",
+   "tagline": null,
+   "posted": "2026-03-09",
+   "url": "https://www.minskimun.is/",
+   "tags": [
+    "Community Booster",
+    "React",
+    "Vite"
+   ],
+   "makers": [
+    "Rakel Björt"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "sundlaugar-com",
+   "title": "sundlaugar.com",
+   "tagline": null,
+   "posted": "2026-03-10",
+   "url": "https://sundlaugar.com",
+   "tags": [
+    "Community Booster",
+    "Next.js",
+    "Supabase",
+    "Vercel"
+   ],
+   "makers": [
+    "Finnur Magnusson"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "eventa-is",
+   "title": "eventa.is",
+   "tagline": "Stafrænt viðburðartorg á Íslandi",
+   "posted": "2026-03-12",
+   "url": "https://www.eventa.is/",
+   "tags": [
+    "Mobile App"
+   ],
+   "makers": [
+    "Arnór Rafn Gíslason"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "vinnr-is",
+   "title": "vinnr.is",
+   "tagline": "AI-Powered HR Operations for Modern Teams - Be a Vinnr!",
+   "posted": "2026-03-16",
+   "url": "https://vinnr.is",
+   "tags": [
+    "AI",
+    "AWS",
+    "AWS Bedrock",
+    "Django",
+    "PostgreSQL"
+   ],
+   "makers": [
+    "Jón Arnar Jónsson"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "yrda-is",
+   "title": "yrða.is",
+   "tagline": null,
+   "posted": "2026-03-20",
+   "url": "https://yrða.is",
+   "tags": [
+    "Bun",
+    "Docker",
+    "Opin gögn",
+    "Tool",
+    "TypeScript"
+   ],
+   "makers": [
+    "Haukur Páll Hallvarðsson"
+   ],
+   "tippedOffBy": null,
+   "icon": false,
+   "still": false,
+   "won": null
+  },
+  {
+   "slug": "thingpuls-is",
+   "title": "Thingpuls.is",
+   "tagline": "Parliament transparency",
+   "posted": "2026-03-25",
+   "url": "https://thingpuls.is/",
+   "tags": [
+    "Django",
+    "Docker",
+    "Opin gögn",
+    "PostgreSQL",
+    "Python"
+   ],
+   "makers": [
+    "Marvin S. Jónasson"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "finaldinner-fun",
+   "title": "finaldinner.fun",
+   "tagline": null,
+   "posted": "2026-03-28",
+   "url": "https://finaldinner.fun/",
+   "tags": [
+    ".NET 10 Web API",
+    "Docker",
+    "Next.js",
+    "PostgreSQL",
+    "Vercel"
+   ],
+   "makers": [
+    "Gumbo Sveins"
+   ],
+   "tippedOffBy": null,
+   "icon": false,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "fundid-is",
+   "title": "fundid.is",
+   "tagline": "Lost and found in Iceland",
+   "posted": "2026-03-28",
+   "url": "https://fundid.is",
+   "tags": [
+    "AI",
+    "Community Booster",
+    "Open Source",
+    "Society Impact",
+    "Supabase"
+   ],
+   "makers": [
+    "Vic Valenzuela"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": "kartafla"
+  },
+  {
+   "slug": "minna-is",
+   "title": "minna.is",
+   "tagline": "fyrir þig og umhverfið",
+   "posted": "2026-03-31",
+   "url": "https://minna.is/",
+   "tags": [],
+   "makers": [
+    "Marín Jónsdóttir"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "chessanalyses-com",
+   "title": "chessanalyses.com",
+   "tagline": "Chess analysis for lichess and chess.com users",
+   "posted": "2026-04-09",
+   "url": "https://chessanalyses.com",
+   "tags": [
+    "AI",
+    "Next.js"
+   ],
+   "makers": [
+    "Örvar Sverrisson"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "bjornj12-github-io",
+   "title": "bjornj12.github.io",
+   "tagline": "**Your Claude Code sessions, finally orchestrated.**",
+   "posted": "2026-04-20",
+   "url": "https://bjornj12.github.io/Orra-mcp/",
+   "tags": [
+    "Open Source"
+   ],
+   "makers": [
+    "Björn Jóhannsson"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "icelandic-data",
+   "title": "icelandic-data",
+   "tagline": "Data toolkit for Icelandic public data, built around Claude Code",
+   "posted": "2026-04-29",
+   "url": "https://github.com/jokull/icelandic-data",
+   "tags": [],
+   "makers": [
+    "Jökull Sólberg"
+   ],
+   "tippedOffBy": null,
+   "icon": false,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "kronan-inflation-vercel-app",
+   "title": "kronan-inflation.vercel.app",
+   "tagline": "See how prices have changed on the products you actually buy",
+   "posted": "2026-04-29",
+   "url": "https://kronan-inflation.vercel.app/",
+   "tags": [
+    "Idea",
+    "Next.js",
+    "React",
+    "TypeScript",
+    "Vercel"
+   ],
+   "makers": [
+    "Andrew Osborne"
+   ],
+   "tippedOffBy": null,
+   "icon": false,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "lemma-solberg-is",
+   "title": "lemma.solberg.is",
+   "tagline": "Icelandic lemmatization for JavaScript",
+   "posted": "2026-04-29",
+   "url": "https://lemma.solberg.is",
+   "tags": [],
+   "makers": [
+    "Jökull Sólberg"
+   ],
+   "tippedOffBy": null,
+   "icon": false,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "udl",
+   "title": "udl",
+   "tagline": "Single Go binary replacing Sonarr + Radarr + NZBGet for Usenet-based media automation",
+   "posted": "2026-04-29",
+   "url": "https://github.com/jokull/udl",
+   "tags": [],
+   "makers": [
+    "Jökull Sólberg"
+   ],
+   "tippedOffBy": null,
+   "icon": false,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "where-to-park-reykjavik",
+   "title": "Where to Park — Reykjavík",
+   "tagline": "Cheapest paid parking within walking distance.",
+   "posted": "2026-04-29",
+   "url": "https://www.lettfeti.com/parking",
+   "tags": [
+    "Opin gögn",
+    "Society Impact",
+    "TypeScript",
+    "Vercel",
+    "Vite"
+   ],
+   "makers": [
+    "Björn Guðmundsson"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "erumferd-is",
+   "title": "erumferd.is",
+   "tagline": null,
+   "posted": "2026-04-29",
+   "url": "https://www.erumferd.is",
+   "tags": [],
+   "makers": [],
+   "tippedOffBy": "Alex Couper",
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "netvaktin-is",
+   "title": "netvaktin.is",
+   "tagline": null,
+   "posted": "2026-04-30",
+   "url": "https://netvaktin.is",
+   "tags": [],
+   "makers": [],
+   "tippedOffBy": "Marteinn Lundi Kjartansson",
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "husro-is",
+   "title": "husro.is",
+   "tagline": "Bookkeeping, meetings, and renovations, all in one place.",
+   "posted": "2026-05-01",
+   "url": "https://www.husro.is",
+   "tags": [
+    "AI",
+    "Next.js",
+    "NextAuth",
+    "REST API",
+    "Railway"
+   ],
+   "makers": [
+    "Stefán Hafsteinsson"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": "hvitlaukur"
+  },
+  {
+   "slug": "screamingcards-com",
+   "title": "screamingcards.com",
+   "tagline": "Planning poker fyrir agile teymi",
+   "posted": "2026-05-04",
+   "url": "https://screamingcards.com",
+   "tags": [
+    "Community Booster",
+    "Developer tool",
+    "Next.js",
+    "Node.js",
+    "Partykit"
+   ],
+   "makers": [
+    "Björn Vignir Magnússon"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "eldasmart-is",
+   "title": "eldasmart.is",
+   "tagline": "Eldið meira fyrir minna",
+   "posted": "2026-05-06",
+   "url": "https://eldasmart.is",
+   "tags": [
+    "Community Booster",
+    "Django",
+    "Library",
+    "Python"
+   ],
+   "makers": [
+    "Jessica Chambers"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "lydraedisveislan-is",
+   "title": "lydraedisveislan.is",
+   "tagline": "Sveitarstjórnarkosningar",
+   "posted": "2026-05-11",
+   "url": "https://lydraedisveislan.is",
+   "tags": [],
+   "makers": [],
+   "tippedOffBy": "Alex Couper",
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "beadblueprint-uk",
+   "title": "beadblueprint.uk",
+   "tagline": "Free and ad free bead pattern library and design tool",
+   "posted": "2026-05-11",
+   "url": "https://beadblueprint.uk/",
+   "tags": [
+    "Small web",
+    "TypeScript",
+    "Vite"
+   ],
+   "makers": [
+    "Birkir Björnsson"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "melda-is",
+   "title": "melda.is",
+   "tagline": "Plan events, manage guests, and find trusted service providers — all in one place.",
+   "posted": "2026-05-11",
+   "url": "https://melda.is",
+   "tags": [
+    "Community Booster",
+    "Remix",
+    "Society Impact",
+    "Tailwind",
+    "TypeScript"
+   ],
+   "makers": [
+    "Logi Guðmann"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": "linsubaunir"
+  },
+  {
+   "slug": "bilaleikir-is",
+   "title": "bilaleikir.is",
+   "tagline": "Icelandic road trip games for kids: bingo, counters, streaks, and the alphabet",
+   "posted": "2026-05-11",
+   "url": "https://bilaleikir.is",
+   "tags": [
+    "React",
+    "Small web",
+    "Tailwind",
+    "Vercel",
+    "Vite"
+   ],
+   "makers": [
+    "Einar Logi Einarsson"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "kosningar2026-skaginn-is",
+   "title": "kosningar2026.skaginn.is",
+   "tagline": null,
+   "posted": "2026-05-11",
+   "url": "https://kosningar2026.skaginn.is/",
+   "tags": [
+    "Community Booster",
+    "Next.js",
+    "Opin gögn",
+    "React",
+    "Supabase"
+   ],
+   "makers": [
+    "Kristleifur Brandsson"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "runur-is",
+   "title": "runur.is",
+   "tagline": "Play icelandic themed daily games as well as replayable puzzle games.",
+   "posted": "2026-05-11",
+   "url": "https://runur.is",
+   "tags": [
+    "Astro",
+    "PostgreSQL",
+    "Python",
+    "Supabase",
+    "TypeScript"
+   ],
+   "makers": [
+    "Arnar Björn Pálsson"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": false,
+   "won": null
+  },
+  {
+   "slug": "sogusmidja",
+   "title": "Sögusmiðja",
+   "tagline": "Make your own story",
+   "posted": "2026-05-16",
+   "url": "https://sagan-min.lovable.app/",
+   "tags": [
+    "Community Booster"
+   ],
+   "makers": [
+    "Þórdís Þórisdóttir"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "navoa-is",
+   "title": "Navoa",
+   "tagline": "Coastal Cruising Tracking System",
+   "posted": "2026-05-20",
+   "url": "https://navoa.is/",
+   "tags": [
+    "Go",
+    "Mobile App",
+    "flutter"
+   ],
+   "makers": [
+    "James Robb"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "gcm-aihero-variant",
+   "title": "gcm-aihero-variant",
+   "tagline": "Git Clone Manager - keep your cloned projects under control",
+   "posted": "2026-05-27",
+   "url": "https://github.com/stefaneg/gcm-aihero-variant",
+   "tags": [],
+   "makers": [
+    "Gudlaugur Egilsson"
+   ],
+   "tippedOffBy": null,
+   "icon": false,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "habitera-is",
+   "title": "habitera.is",
+   "tagline": "Resident information, organized and always up to date.",
+   "posted": "2026-05-30",
+   "url": "https://www.habitera.is",
+   "tags": [
+    "React",
+    "Tailwind",
+    "Tool",
+    "Vite",
+    "shadcn/ui"
+   ],
+   "makers": [
+    "Arnór Bogason"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "kotodo-app",
+   "title": "kotodo.app",
+   "tagline": "Simple tools for organized work",
+   "posted": "2026-06-21",
+   "url": "https://www.kotodo.app/",
+   "tags": [
+    "Jazz",
+    "Next.js",
+    "React",
+    "Tailwind",
+    "Tool"
+   ],
+   "makers": [
+    "Birkir Björnsson"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "yarnpalette-xyz",
+   "title": "yarnpalette.xyz",
+   "tagline": "Find your perfect yarn match instantly!",
+   "posted": "2026-06-22",
+   "url": "https://www.yarnpalette.xyz/",
+   "tags": [
+    "Django",
+    "Library",
+    "PostgreSQL",
+    "Python",
+    "Tool"
+   ],
+   "makers": [
+    "Jessica Chambers"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": false,
+   "won": "naepa"
+  },
+  {
+   "slug": "utsolur-is-utsolur-og-tilbod-a-islandi",
+   "title": "utsolur.is | Útsölur og tilboð á Íslandi",
+   "tagline": "Alvöru útsölur á Íslandi — uppfært daglega.",
+   "posted": "2026-06-23",
+   "url": "https://utsolur.is",
+   "tags": [
+    "Community Booster",
+    "PostgreSQL",
+    "Prisma",
+    "React",
+    "Tailwind"
+   ],
+   "makers": [
+    "Logi Guðmann"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "utsoluvaktin",
+   "title": "Útsöluvaktin",
+   "tagline": "Automated monitoring for fake and real discounts",
+   "posted": "2026-06-24",
+   "url": "https://utsoluvaktin.is",
+   "tags": [
+    "AI",
+    "Non-profit",
+    "Python",
+    "Small web"
+   ],
+   "makers": [
+    "Benjamín Julian"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "cowco-app",
+   "title": "CowCo",
+   "tagline": "An \"everything editor\" to collaborate with your AI",
+   "posted": "2026-06-30",
+   "url": "https://cowco.app/",
+   "tags": [
+    "AI",
+    "Tool",
+    "TypeScript",
+    "Vite"
+   ],
+   "makers": [
+    "Hjálmar Gíslason"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "tepuisec-com",
+   "title": "tepuisec.com",
+   "tagline": null,
+   "posted": "2026-06-30",
+   "url": "https://tepuisec.com/",
+   "tags": [
+    "API",
+    "Docker",
+    "MongoDB",
+    "Node.js",
+    "Python"
+   ],
+   "makers": [
+    "Andres Borjas"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "wikiradar",
+   "title": "WikiRadar",
+   "tagline": "Get Wikipedia articles based on your location and navigate to them",
+   "posted": "2026-07-09",
+   "url": "https://apps.repebble.com/61288080085549ccb302c108",
+   "tags": [
+    "C",
+    "JavaScript",
+    "Mobile App",
+    "PebbleOS",
+    "Wearable"
+   ],
+   "makers": [
+    "Daníel Eldjárn Vilhjálmsson"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "sino-pe",
+   "title": "Sino.pe",
+   "tagline": "Regulations build walls, Sinope helps innovators climb them.",
+   "posted": "2026-07-09",
+   "url": "https://sino.pe",
+   "tags": [
+    "AI",
+    "PostgreSQL",
+    "Pre-seed",
+    "RegTech",
+    "Svelte"
+   ],
+   "makers": [
+    "Jaimie Fryer"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "komms",
+   "title": "Komms",
+   "tagline": "Reclaiming the right to private communication, trustless, post-quantum messaging for the people!",
+   "posted": "2026-07-14",
+   "url": "https://komms.org",
+   "tags": [
+    "AI",
+    "Community Booster",
+    "JavaScript",
+    "Kotlin",
+    "Mobile App"
+   ],
+   "makers": [
+    "Andri Pétur"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "broadside",
+   "title": "Broadside",
+   "tagline": "Fast, tactical naval battles in your browser",
+   "posted": "2026-07-20",
+   "url": "https://www.broadside.is/",
+   "tags": [
+    "BabylonJS",
+    "Cloudflare",
+    "Game",
+    "TanStack start"
+   ],
+   "makers": [
+    "Ólafur Nils Sigurðsson"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": "chili"
+  },
+  {
+   "slug": "folfvellir-is",
+   "title": "folfvellir.is",
+   "tagline": "Interactive map of every disc golf course in Iceland",
+   "posted": "2026-07-21",
+   "url": "https://folfvellir.is/",
+   "tags": [
+    "Cloudflare",
+    "Community Booster",
+    "Next.js",
+    "Small web",
+    "Tailwind"
+   ],
+   "makers": [
+    "Jóhann Einar Ísaksson"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "vissar",
+   "title": "Vissar",
+   "tagline": "Vissar AI that searches and watches the web for you.",
+   "posted": "2026-07-22",
+   "url": "https://www.vissar.app/",
+   "tags": [
+    "AI",
+    "JavaScript",
+    "Next.js",
+    "Node.js",
+    "Pre-seed"
+   ],
+   "makers": [
+    "Egill Snorrason"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "gulrot-is",
+   "title": "gulrot.is",
+   "tagline": "Hvatakerfi hannað til að virkja og styrkja börn á öllum aldri",
+   "posted": "2026-07-27",
+   "url": "https://www.gulrot.is",
+   "tags": [
+    "Next.js",
+    "Non-profit",
+    "Society Impact",
+    "Tailwind",
+    "TypeScript"
+   ],
+   "makers": [
+    "Ingvi Gudmundsson"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "atlas-hinrik-io",
+   "title": "Atlas",
+   "tagline": "Spin the globe. Guess the country. Conquer the world!",
+   "posted": "2026-07-30",
+   "url": "https://atlas.hinrik.io",
+   "tags": [],
+   "makers": [
+    "Jan Hinrik Hansen"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "result-rpc",
+   "title": "Result-RPC",
+   "tagline": "Typed RPC for web apps - errors stay values, across the wire",
+   "posted": "2026-07-31",
+   "url": "https://result-rpc.com",
+   "tags": [
+    "Library",
+    "TypeScript"
+   ],
+   "makers": [
+    "Jökull Sólberg"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": "spinat"
+  },
+  {
+   "slug": "sinopebase",
+   "title": "sinopebase",
+   "tagline": "Stop building backends. Start shipping products.",
+   "posted": "2026-08-03",
+   "url": "https://github.com/KalvexDotDev/sinopebase",
+   "tags": [
+    "AI",
+    "BaaS",
+    "Bun",
+    "Developer tool",
+    "Mastra"
+   ],
+   "makers": [
+    "Jaimie Fryer"
+   ],
+   "tippedOffBy": null,
+   "icon": false,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "naesta-stig",
+   "title": "Næsta stig",
+   "tagline": "Stærðfræðiforrit fyrir iPad og iPhone þar sem barnið skrifar lausnina í höndunum og gervigreind fer yfir vinnubrögðin, bæði svarið og uppsetninguna.",
+   "posted": "2026-08-14",
+   "url": "https://naestastig.app",
+   "tags": [
+    "AI",
+    "Capacitor",
+    "JavaScript",
+    "Mobile App",
+    "Node.js"
+   ],
+   "makers": [
+    "Björn Guðmundsson"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "leidarvisir-is",
+   "title": "leidarvisir.is",
+   "tagline": "One search. Walking, Strætó and Hopp, ranked by time and price.",
+   "posted": "2026-09-11",
+   "url": "https://leidarvisir.is/",
+   "tags": [
+    "Leaflet",
+    "Mobile App",
+    "Next.js",
+    "Opin gögn",
+    "REST API"
+   ],
+   "makers": [
+    "Magnús Atli Gylfason"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": "sveppur"
+  },
+  {
+   "slug": "snus-click",
+   "title": "snus.click",
+   "tagline": "Verðsamanburður á nikótínpúðum í níu íslenskum vefverslunum, uppfærður þrisvar á sólarhring.",
+   "posted": "2026-09-15",
+   "url": "https://www.snus.click/",
+   "tags": [
+    "Next.js",
+    "PostgreSQL",
+    "Tailwind",
+    "TypeScript",
+    "Vercel"
+   ],
+   "makers": [
+    "Gumbo Sveins"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": false,
+   "won": null
+  },
+  {
+   "slug": "thingid",
+   "title": "Þingið",
+   "tagline": null,
+   "posted": "2026-09-15",
+   "url": "https://thingid.is",
+   "tags": [
+    "Astro",
+    "Cloudflare",
+    "Go",
+    "Neon",
+    "PostgreSQL"
+   ],
+   "makers": [
+    "Róbert Bernhard Gíslason"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "hlaupaplan-app",
+   "title": "Hlaupaplan.app",
+   "tagline": "Hlaupaplan á þínum forsendum",
+   "posted": "2026-09-26",
+   "url": "https://www.hlaupaplan.app/",
+   "tags": [
+    "AI",
+    "Nuxt",
+    "PostgreSQL",
+    "Strava-api",
+    "Supabase"
+   ],
+   "makers": [
+    "Magnús Þór Valdimarsson"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "burid",
+   "title": "Búrið",
+   "tagline": "Vikumatseðlar, uppskriftir, matarbirgðir og almenn AI aðstoð við eldamennsku heimilisins",
+   "posted": "2026-09-26",
+   "url": "https://burid.app",
+   "tags": [
+    "AI",
+    "Cloudflare",
+    "Django",
+    "Docker",
+    "Next.js"
+   ],
+   "makers": [
+    "Sævar Öfjörð Magnússon"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "alkohollistinn-is",
+   "title": "alkohollistinn.is",
+   "tagline": "Allt um áfengismarkaðinn á Íslandi — á einum stað",
+   "posted": "2026-09-30",
+   "url": "https://alkohollistinn.is/",
+   "tags": [
+    "Cloudflare",
+    "Next.js",
+    "Prisma",
+    "Small web",
+    "Society Impact"
+   ],
+   "makers": [
+    "Ýmir Halldórsson"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": "tomatur"
+  },
+  {
+   "slug": "ljosin-a-strondinni",
+   "title": "Ljósin á ströndinni",
+   "tagline": "Gagnvirkt kort af vitum og ljósduflum Íslands, með hreyfanlegum ljósmerkjum, lituðum geirum og drægni.",
+   "posted": "2026-10-05",
+   "url": "https://vitar-islands.volundur.chatgpt.site/",
+   "tags": [
+    "Cloudflare",
+    "JavaScript",
+    "Leaflet"
+   ],
+   "makers": [
+    "Völundur Jónsson"
+   ],
+   "tippedOffBy": null,
+   "icon": false,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "highlanddriving-com",
+   "title": "highlanddriving.com",
+   "tagline": "Upplifðu og undirbúðu ferðina á hálendi Íslands. // Experience, plan and prepair for your icelandic highland trip.",
+   "posted": "2026-10-06",
+   "url": "https://highlanddriving.com/",
+   "tags": [],
+   "makers": [
+    "Ingvar Ari Ingvarsson"
+   ],
+   "tippedOffBy": null,
+   "icon": false,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "icelandweather-is",
+   "title": "icelandweather.is",
+   "tagline": "Veður, færð og norðurljós fyrir ferðafólk á Íslandi. // Weather, roads and northern lights for visitors to Iceland.",
+   "posted": "2026-10-21",
+   "url": "https://icelandweather.is",
+   "tags": [
+    "React",
+    "Society Impact",
+    "Tailwind",
+    "TanStack start",
+    "Tool"
+   ],
+   "makers": [
+    "Logi Guðmann"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "grafarvogur-city-vidburdir-og-stadir",
+   "title": "Grafarvogur.city – viðburðir og staðir",
+   "tagline": "Allt sem er að gerast í Grafarvogi, á einum stað, uppfært daglega",
+   "posted": "2026-11-14",
+   "url": "https://grafarvogur.city/",
+   "tags": [
+    "AI",
+    "Cloudflare",
+    "Community Booster",
+    "JavaScript",
+    "Leaflet"
+   ],
+   "makers": [
+    "Sigurður Guðbrandsson"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "hagplanid",
+   "title": "Hagplanið",
+   "tagline": "Vikumatseðill og innkaupalisti á hálfri mínútu, með rauntímaverði úr Krónunni",
+   "posted": "2026-11-15",
+   "url": "https://www.hagplan.is/",
+   "tags": [
+    "AI",
+    "PostgreSQL",
+    "React",
+    "Supabase",
+    "Tailwind"
+   ],
+   "makers": [
+    "Alexander Gunnarsson"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": "grasker"
+  },
+  {
+   "slug": "gluggavedur",
+   "title": "Gluggaveður",
+   "tagline": "Veðurapp fyrir Ísland án bullsins",
+   "posted": "2026-11-19",
+   "url": "https://gluggavedur.is/",
+   "tags": [
+    "Kotlin",
+    "Next.js",
+    "Opin gögn",
+    "React",
+    "Swift"
+   ],
+   "makers": [
+    "Kristján Andri Gunnarsson"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "the-daily-diff",
+   "title": "The Daily Diff",
+   "tagline": "What changed in tech since yesterday",
+   "posted": "2026-11-20",
+   "url": "https://thedailydiff.news/",
+   "tags": [
+    "AI",
+    "Astro",
+    "Cloudflare",
+    "Small web",
+    "Tailwind"
+   ],
+   "makers": [
+    "Jakub Mierzejek"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "rettir-2026",
+   "title": "Réttir 2026",
+   "tagline": "An interactive map of Iceland's 2026 sheep and horse round-ups, so families can see which réttir they can reach on a given day.",
+   "posted": "2026-11-20",
+   "url": "https://clockwork.is/tools/rettir-2026/",
+   "tags": [
+    "Astro",
+    "Opin gögn",
+    "Tool"
+   ],
+   "makers": [
+    "Sigurður Guðbrandsson"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "security-audit-for-vibe-coded-apps",
+   "title": "Security audit for Vibe-Coded apps",
+   "tagline": "A security scanner that tells founders of vibe-coded and Supabase apps whether their users' data is exposed, and how to fix it.",
+   "posted": "2026-11-20",
+   "url": "https://audit.clockwork.is/",
+   "tags": [
+    "Next.js",
+    "Supabase",
+    "TypeScript"
+   ],
+   "makers": [
+    "Sigurður Guðbrandsson"
+   ],
+   "tippedOffBy": null,
+   "icon": false,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "hearthmare-2",
+   "title": "Hearthmare",
+   "tagline": "A turn-based exploration and adventure game in English and Icelandic, made to relive the dungeon games of the past and share them with my kids. Installs as a PWA for mobile devices.",
+   "posted": "2026-11-20",
+   "url": "https://hearthmare.app",
+   "tags": [
+    "Firebase",
+    "Game",
+    "TypeScript"
+   ],
+   "makers": [
+    "Skúli Arnlaugsson"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  },
+  {
+   "slug": "netheimar",
+   "title": "Netheimar",
+   "tagline": "Íslenskur fræðsluleikur fyrir börn á aldrinum 8–12 ára sem kennir þeim að taka öruggar og upplýstar ákvarðanir á netinu.",
+   "posted": "2026-11-21",
+   "url": "https://netheimar.lovable.app/",
+   "tags": [
+    "AI",
+    "Game",
+    "Society Impact"
+   ],
+   "makers": [
+    "Þórdís Þórisdóttir"
+   ],
+   "tippedOffBy": null,
+   "icon": true,
+   "still": true,
+   "won": null
+  }
+ ]
+}

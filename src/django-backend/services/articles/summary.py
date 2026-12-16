@@ -15,11 +15,16 @@ from __future__ import annotations
 
 import re
 
-# Order matters below: fences and headings go before block splitting so a body
-# that opens with either falls through to the first real paragraph, and images
-# are removed before links because image syntax contains link syntax.
+# Order matters below: fences, headings and directive lines go before block
+# splitting so a body that opens with any of them falls through to the first
+# real paragraph, and images are removed before links because image syntax
+# contains link syntax.
 _FENCE_RE = re.compile(r"^```.*?^```", re.MULTILINE | re.DOTALL)
 _HEADING_LINE_RE = re.compile(r"^ {0,3}#{1,6}\s.*$", re.MULTILINE)
+# Opening and closing lines of any container directive (`:::gallery`,
+# `:::interactive{name="…"}`). What sits between them is ordinary markdown and
+# is summarised as such.
+_DIRECTIVE_LINE_RE = re.compile(r"^ {0,3}:{3,}(?:[A-Za-z][\w-]*.*)?\s*$", re.MULTILINE)
 _IMAGE_RE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
 _LINK_RE = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 _HTML_TAG_RE = re.compile(r"<[^>]+>")
@@ -34,6 +39,7 @@ def derive_summary(body: str, limit: int = 200) -> str:
     """Return a plain-text excerpt of ``body``, or "" if there is nothing to say."""
     text = _FENCE_RE.sub("", body)
     text = _HEADING_LINE_RE.sub("", text)
+    text = _DIRECTIVE_LINE_RE.sub("", text)
     text = _IMAGE_RE.sub("", text)
     text = _LINK_RE.sub(r"\1", text)
     text = _HTML_TAG_RE.sub("", text)

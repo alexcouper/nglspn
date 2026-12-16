@@ -25,7 +25,11 @@ from typing import TYPE_CHECKING
 from django.conf import settings
 from django.utils import timezone
 
-from services.articles.render import excerpt_markdown, render_markdown_for_email
+from services.articles.render import (
+    excerpt_markdown,
+    render_markdown_for_email,
+    unwrap_directives,
+)
 from services.articles.summary import derive_summary
 from services.email import EMAIL_LOGO_URL
 from services.images.django_impl.query import gallery_prefetch
@@ -256,9 +260,12 @@ def _full_article_context(article: Article) -> dict:
         "standfirst": _standfirst(article),
         "cover_image_url": _cover_image_url(article),
         "body_html": render_markdown_for_email(
-            article.body, image_urls=_body_image_urls(article)
+            article.body,
+            image_urls=_body_image_urls(article),
+            article_url=_article_url(article),
         ),
-        "body_markdown": article.body,
+        # The text part prints markdown as is, so it needs the fences gone too.
+        "body_markdown": unwrap_directives(article.body),
     }
 
 
@@ -273,9 +280,11 @@ def _lead_article_context(article: Article) -> dict:
         "standfirst": _standfirst(article),
         "cover_image_url": _cover_image_url(article),
         "body_html": render_markdown_for_email(
-            excerpt, image_urls=_body_image_urls(article)
+            excerpt,
+            image_urls=_body_image_urls(article),
+            article_url=_article_url(article),
         ),
-        "body_markdown": excerpt,
+        "body_markdown": unwrap_directives(excerpt),
         "truncated": truncated,
     }
 

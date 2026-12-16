@@ -37,6 +37,7 @@ import {
   galleryDirectiveDescriptor,
   passthroughDirectiveDescriptor,
 } from "./GalleryDirectiveDescriptor";
+import { interactiveDirectiveDescriptor } from "./InteractiveDirectiveDescriptor";
 import { galleryDropPlugin } from "./galleryDropPlugin";
 import { ImageUploadStatusBar } from "./ImageUploadStatusBar";
 import { InsertImageButton } from "./InsertImageButton";
@@ -97,11 +98,12 @@ export function ArticleEditor({
             },
             codeMirrorExtensions: articleCodeMirrorExtensions,
           }),
-          // The gallery descriptor has to precede the catch-all: MDXEditor
+          // The named descriptors have to precede the catch-all: MDXEditor
           // takes the first descriptor whose `testNode` matches.
           directivesPlugin({
             directiveDescriptors: [
               galleryDirectiveDescriptor,
+              interactiveDirectiveDescriptor,
               passthroughDirectiveDescriptor,
             ],
             escapeUnknownTextDirectives: true,

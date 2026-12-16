@@ -5,8 +5,8 @@ export function readingMinutes(body: string): number {
   return Math.max(1, Math.round(countWords(stripMarkup(body)) / WORDS_PER_MINUTE));
 }
 
-// Code, gallery directives, images and tags are not prose; a link reads as its
-// text.
+// Code, directive fences (`:::gallery`, `:::interactive{…}`), images and tags
+// are not prose; a link reads as its text.
 function stripMarkup(body: string): string {
   return body
     .replace(/```[\s\S]*?```/g, " ")

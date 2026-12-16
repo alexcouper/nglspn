@@ -11,7 +11,9 @@ import rehypeSanitize from "rehype-sanitize";
 import remarkDirective from "remark-directive";
 import remarkGfm from "remark-gfm";
 import { ArticleGallery } from "./ArticleGallery";
+import { ArticleInteractive } from "./ArticleInteractive";
 import { galleryImagesFromElement } from "./gallery-hast";
+import { interactiveNameFromElement } from "./interactive-hast";
 import { readingMinutes } from "./read-time";
 import { remarkGallery } from "./remark-gallery";
 import { articleSanitizeSchema } from "./sanitize-schema";
@@ -84,7 +86,9 @@ export function ArticleRenderContent({
 
   return (
     <>
-      <article>
+      {/* Clipped sideways for the full-bleed interactive blocks; see
+          `.article-interactive` in article-markdown.css. */}
+      <article className="overflow-x-clip">
         <header className="px-4 sm:px-6 pt-4 sm:pt-10">
           <div className="max-w-6xl mx-auto">
             <div className="mb-6 sm:mb-10">
@@ -197,10 +201,11 @@ export function ArticleRenderContent({
         <div className="max-w-[40rem] mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-12 sm:pb-16">
           <div className="markdown markdown-article">
             <ReactMarkdown
-              // remarkDirective parses `:::gallery`; remarkGallery must follow
-              // it, because it is what turns those nodes into something
-              // renderable — and what puts every directive it does not
-              // recognise back as the literal text the author typed.
+              // remarkDirective parses `:::gallery` and `:::interactive`;
+              // remarkGallery must follow it, because it is what turns those
+              // nodes into something renderable — and what puts every
+              // directive it does not recognise back as the literal text the
+              // author typed.
               remarkPlugins={[remarkGfm, remarkDirective, remarkGallery]}
               // Plugin order matters: rehypeRaw first to turn HTML strings into
               // hast nodes; rehypePrismPlus second so it can syntax-highlight
@@ -216,11 +221,16 @@ export function ArticleRenderContent({
               components={{
                 div: ({ node, children, ...props }) => {
                   const images = galleryImagesFromElement(node);
-                  return images ? (
-                    <ArticleGallery images={images} />
-                  ) : (
-                    <div {...props}>{children}</div>
-                  );
+                  if (images) return <ArticleGallery images={images} />;
+                  const interactive = interactiveNameFromElement(node);
+                  if (interactive) {
+                    return (
+                      <ArticleInteractive name={interactive}>
+                        {children}
+                      </ArticleInteractive>
+                    );
+                  }
+                  return <div {...props}>{children}</div>;
                 },
                 table: ({ children }) => (
                   <div className="my-6 overflow-x-auto">

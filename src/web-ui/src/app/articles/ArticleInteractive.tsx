@@ -1,5 +1,5 @@
 import { Suspense, type ReactNode } from "react";
-import { INTERACTIVE_BLOCKS } from "./interactive/registry";
+import { interactiveBlock } from "./interactive/lookup";
 
 interface Props {
   name: string;
@@ -17,11 +17,7 @@ interface Props {
  * given.
  */
 export function ArticleInteractive({ name, children }: Props) {
-  // Own keys only: `constructor` is a valid slug, and a plain lookup would
-  // find Object's.
-  const Block = Object.hasOwn(INTERACTIVE_BLOCKS, name)
-    ? INTERACTIVE_BLOCKS[name]
-    : undefined;
+  const Block = interactiveBlock(name)?.component;
   if (!Block) return <>{children}</>;
 
   return (

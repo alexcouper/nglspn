@@ -70,7 +70,7 @@ function literalReplacement(node: Directives, source: string): RootContent {
 
 // `:::note[Heads up]` puts the label in a child of its own, but its text is
 // already part of the opening line, which we keep verbatim.
-function isDirectiveLabel(child: RootContent): boolean {
+export function isDirectiveLabel(child: RootContent): boolean {
   return child.type === "paragraph" && child.data?.directiveLabel === true;
 }
 

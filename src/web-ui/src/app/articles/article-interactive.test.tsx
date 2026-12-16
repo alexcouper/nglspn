@@ -14,6 +14,7 @@ import type { Article, Project } from "@/lib/api";
 import { ArticleRenderContent } from "./ArticleRenderContent";
 import { projectContainer } from "./container";
 import type { InteractiveBlockProps } from "./interactive/types";
+import { leadingInteractive } from "./leading-interactive";
 import { remarkGallery } from "./remark-gallery";
 import { articleSanitizeSchema } from "./sanitize-schema";
 
@@ -22,12 +23,14 @@ import { articleSanitizeSchema } from "./sanitize-schema";
 // tell "the fallback was passed in" from "the fallback leaked around it".
 vi.mock("./interactive/registry", () => ({
   INTERACTIVE_BLOCKS: {
-    "fake-stage": function FakeStage({ fallback }: InteractiveBlockProps) {
-      return (
-        <section data-testid="fake-stage">
-          <div data-testid="fake-stage-fallback">{fallback}</div>
-        </section>
-      );
+    "fake-stage": {
+      component: function FakeStage({ fallback }: InteractiveBlockProps) {
+        return (
+          <section data-testid="fake-stage">
+            <div data-testid="fake-stage-fallback">{fallback}</div>
+          </section>
+        );
+      },
     },
   },
 }));
@@ -53,7 +56,9 @@ function interactiveMarkdown(name: string, content: string): string {
 
 const STAGE_PHOTO = "![88 projects on stage](https://cdn.example/stage.jpg)";
 
-function anArticle(body: string): Article {
+const COVER = "https://cdn.example/cover.jpg";
+
+function anArticle(body: string, overrides: Partial<Article> = {}): Article {
   return {
     id: "a-1",
     title: "School photo",
@@ -67,6 +72,7 @@ function anArticle(body: string): Article {
     author: null,
     listing_image_url: null,
     listing_crop: null,
+    ...overrides,
   } as unknown as Article;
 }
 
@@ -76,7 +82,7 @@ function aProject(): Project {
 
 // ------------------------------------------------------------------ mounting
 
-async function mountArticleBody(body: string) {
+async function mountArticle(article: Article) {
   const container = document.createElement("div");
   document.body.appendChild(container);
   let root!: Root;
@@ -85,7 +91,7 @@ async function mountArticleBody(body: string) {
     root.render(
       <ArticleRenderContent
         container={projectContainer(aProject())}
-        article={anArticle(body)}
+        article={article}
         origin={{ kind: "discover", href: "/projects" }}
         onward={null}
         articleCount={1}
@@ -97,7 +103,17 @@ async function mountArticleBody(body: string) {
     act(() => root.unmount());
     container.remove();
   };
-  return { body: container.querySelector(".markdown-article")!, unmount };
+  return {
+    page: container.querySelector("article")!,
+    // The prose column's markdown: the last one, as a block's own fallback
+    // may be markdown too.
+    body: [...container.querySelectorAll(".markdown-article")].at(-1)!,
+    unmount,
+  };
+}
+
+function mountArticleBody(body: string) {
+  return mountArticle(anArticle(body));
 }
 
 // The read pipeline up to sanitisation, with no component overrides, so a
@@ -117,7 +133,41 @@ function sanitisedHtml(markdown: string): string {
   );
 }
 
+function leadingMarkdown(name: string, content = "", after = "The story."): string {
+  return `:::interactive{name="${name}"}\n${content}${content ? "\n" : ""}:::\n\n${after}\n`;
+}
+
+function aCoveredArticle(body: string): Article {
+  return anArticle(body, { listing_image_url: COVER });
+}
+
 // ------------------------------------------------------------------ asserts
+
+function coverImages(root: Element): Element[] {
+  return [...root.querySelectorAll('[data-testid="article-listing-image"]')];
+}
+
+function expectStageInCoverSlot(page: Element, body: Element) {
+  const stage = fakeStage(page);
+  expect(stage).not.toBeNull();
+  expect(body.contains(stage)).toBe(false);
+  expect(page.querySelector('[data-testid="article-lead"]')?.contains(stage)).toBe(true);
+}
+
+function expectCoverOnlyAsStandIn(page: Element) {
+  const covers = coverImages(page);
+  expect(covers).toHaveLength(1);
+  expect(
+    page.querySelector('[data-testid="fake-stage-fallback"]')?.contains(covers[0]),
+  ).toBe(true);
+}
+
+function expectCoverAboveProse(page: Element, body: Element) {
+  const covers = coverImages(page);
+  expect(covers).toHaveLength(1);
+  expect(covers[0].closest("figure")).not.toBeNull();
+  expect(body.contains(covers[0])).toBe(false);
+}
 
 function fakeStage(body: Element): Element | null {
   return body.querySelector('[data-testid="fake-stage"]');
@@ -213,22 +263,22 @@ describe("interactive blocks in the read view", () => {
   });
 
   it("drops a directive label rather than showing it as content", async () => {
-    const { body, unmount } = await mountArticleBody(
+    const { page, unmount } = await mountArticleBody(
       `:::interactive[Stage label]{name="fake-stage"}\n${STAGE_PHOTO}\n:::\n`,
     );
 
-    expect(fakeStage(body)).not.toBeNull();
-    expect(body.textContent).not.toContain("Stage label");
+    expect(fakeStage(page)).not.toBeNull();
+    expect(page.textContent).not.toContain("Stage label");
 
     unmount();
   });
 
   it("still handles directives nested in the fallback", async () => {
-    const { body, unmount } = await mountArticleBody(
+    const { page, unmount } = await mountArticleBody(
       '::::interactive{name="fake-stage"}\n:::gallery\n![One](a.svg)\n\n![Two](b.svg)\n:::\n::::\n',
     );
 
-    expect(fakeStage(body)?.querySelector(".article-gallery")).not.toBeNull();
+    expect(fakeStage(page)?.querySelector(".article-gallery")).not.toBeNull();
 
     unmount();
   });
@@ -275,5 +325,136 @@ describe("interactive blocks through sanitisation", () => {
     const html = sanitisedHtml('<span data-interactive="fake-stage">Hi</span>');
 
     expect(html).not.toContain("data-interactive");
+  });
+});
+
+describe("an interactive block that opens the article", () => {
+  it("takes the cover's place above the prose", async () => {
+    const { page, body, unmount } = await mountArticle(
+      aCoveredArticle(leadingMarkdown("fake-stage")),
+    );
+
+    expectStageInCoverSlot(page, body);
+    expect(page.querySelector("figure")).toBeNull();
+
+    unmount();
+  });
+
+  it("shows the cover as the block's stand-in when the block is empty", async () => {
+    const { page, unmount } = await mountArticle(
+      aCoveredArticle(leadingMarkdown("fake-stage")),
+    );
+
+    expectCoverOnlyAsStandIn(page);
+
+    unmount();
+  });
+
+  it("prefers the author's own stand-in to the cover", async () => {
+    const { page, unmount } = await mountArticle(
+      aCoveredArticle(leadingMarkdown("fake-stage", STAGE_PHOTO)),
+    );
+    const fallback = page.querySelector('[data-testid="fake-stage-fallback"]')!;
+
+    expect(fallback.querySelector('img[alt="88 projects on stage"]')).not.toBeNull();
+    expect(coverImages(page)).toHaveLength(0);
+
+    unmount();
+  });
+
+  it("renders the rest of the body in the prose column, without the block", async () => {
+    const { body, unmount } = await mountArticle(
+      aCoveredArticle(leadingMarkdown("fake-stage", "", "After the block.")),
+    );
+
+    expect(body.textContent).toContain("After the block.");
+    expect(fakeStage(body)).toBeNull();
+    expectNoFenceText(body);
+
+    unmount();
+  });
+
+  it("puts the title ahead of the block in the document", async () => {
+    const { page, unmount } = await mountArticle(
+      aCoveredArticle(leadingMarkdown("fake-stage")),
+    );
+    const h1 = page.querySelector("h1")!;
+
+    expect(
+      h1.compareDocumentPosition(fakeStage(page)!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    unmount();
+  });
+
+  it("leaves a block that is not first in the prose, and the cover above it", async () => {
+    const { page, body, unmount } = await mountArticle(
+      aCoveredArticle(interactiveMarkdown("fake-stage", STAGE_PHOTO)),
+    );
+
+    expect(body.contains(fakeStage(page))).toBe(true);
+    expectCoverAboveProse(page, body);
+
+    unmount();
+  });
+
+  it("leaves a leading block with an unregistered name to render as its content", async () => {
+    const { page, body, unmount } = await mountArticle(
+      aCoveredArticle(leadingMarkdown("no-such-block", STAGE_PHOTO)),
+    );
+
+    expectFallbackShownInColumn(body);
+    expectCoverAboveProse(page, body);
+
+    unmount();
+  });
+});
+
+describe("finding the leading block", () => {
+  it("splits the block from the body that follows it", () => {
+    const lead = leadingInteractive(leadingMarkdown("fake-stage", STAGE_PHOTO, "After."));
+
+    expect(lead?.name).toBe("fake-stage");
+    expect(lead?.content).toBe(STAGE_PHOTO);
+    expect(lead?.rest.trim()).toBe("After.");
+  });
+
+  it("finds a block preceded by blank lines", () => {
+    expect(leadingInteractive(`\n\n${leadingMarkdown("fake-stage")}`)?.name).toBe(
+      "fake-stage",
+    );
+  });
+
+  it("gives an empty block empty content", () => {
+    expect(leadingInteractive(leadingMarkdown("fake-stage"))?.content).toBe("");
+  });
+
+  it("leaves the label out of the content", () => {
+    const lead = leadingInteractive(
+      `:::interactive[Stage label]{name="fake-stage"}\n${STAGE_PHOTO}\n:::\n`,
+    );
+
+    expect(lead?.content).toBe(STAGE_PHOTO);
+  });
+
+  it("keeps nested directives in the content whole", () => {
+    const gallery = ":::gallery\n![One](a.svg)\n:::";
+    const lead = leadingInteractive(
+      `::::interactive{name="fake-stage"}\n${gallery}\n::::\n\nAfter.\n`,
+    );
+
+    expect(lead?.content).toBe(gallery);
+    expect(lead?.rest.trim()).toBe("After.");
+  });
+
+  it.each([
+    ["a block after a paragraph", interactiveMarkdown("fake-stage", STAGE_PHOTO)],
+    ["an unregistered name", leadingMarkdown("no-such-block")],
+    ["a block with no name", ":::interactive\n:::\n"],
+    ["a gallery", ":::gallery\n![One](a.svg)\n:::\n"],
+    ["fence text inside a code block", "```\n:::interactive{name=\"fake-stage\"}\n:::\n```\n"],
+    ["an empty body", ""],
+  ])("finds nothing for %s", (_, body) => {
+    expect(leadingInteractive(body)).toBeNull();
   });
 });

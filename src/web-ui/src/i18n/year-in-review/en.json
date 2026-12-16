@@ -1,6 +1,6 @@
 {
   "schoolPhoto": {
-    "summary": "{projects} projects, {competitions} competitions, one year",
+    "summary": "{projects} projects across {competitions} competitions",
     "keyboardHint": "Arrow keys move between projects. Enter brings one forward.",
     "winnerFigure": "{title}, winner of {competition}",
     "castPosition": "{position} of {total}",

@@ -13,11 +13,13 @@ Status: in progress as OpenSpec change
 
 - Kenni is a **one-time verification step**, not a login method. Email and
   password stay the way people log in.
-- It runs once per account: right after sign-up, or at the next login for an
-  existing account that has not been verified.
-- Staff can mark an account verified by hand in Django admin, so known users
-  skip it. This is also the only route for someone with a kennitala but no
-  electronic ID.
+- It runs once per account, right after sign-up.
+- Accounts that exist and are active at rollout skip it: a data migration marks
+  them staff-verified. Their self-typed kennitalas stay stored and unproven;
+  whoever proves one of those numbers through Kenni takes it over (rules
+  below).
+- Staff can mark an account verified by hand in Django admin. This is the only
+  route for someone with a kennitala but no electronic ID.
 - No minimum age.
 
 "Log in with Kenni" instead of a password is a possible later change. It is not
@@ -115,8 +117,10 @@ If the user's first and last name are blank, fill them from `audkenni_name`.
 - **Onboarding.** New step in `services/registration/steps.py`:
   `verify-identity`, priority 150, between email (100) and profile (200). The
   web UI already sends users with `pending_onboarding_steps` to `/onboarding`
-  after login (`lib/auth-routing.ts`, `hooks/useRequireAuth.ts`), so existing
-  unverified users hit the step at their next login with no extra login code.
+  after login (`lib/auth-routing.ts`, `hooks/useRequireAuth.ts`), so an
+  unverified user hits the step at login with no extra login code. Existing
+  active users are already staff-verified by the rollout migration; an inactive
+  account reactivated later is the case that meets it.
   The step component goes in `components/onboarding/steps`.
 - **Server.** The onboarding redirect is only a UI check; a bot calling the API
   skips it. So every authenticated endpoint refuses (403) a user who is not
@@ -162,6 +166,8 @@ Production must refuse to start without it.
 Kennitala is PII. It never goes into a response other than the owner's own
 `/me`, never into logs, and the `/privacy` page needs a paragraph: what Kenni
 is, that we store the kennitala and nothing else from it, and why.
+The email to users about the policy change is drafted in
+[2026-12-16-privacy-policy-update-email.md](2026-12-16-privacy-policy-update-email.md).
 
 ## Tests
 
@@ -182,7 +188,9 @@ account still starts at `assumed`.
 
 ## Build order
 
-1. Fields, migration, admin action, `create_superuser` change. Mark known users.
+1. Fields, migration, admin action, `create_superuser` change. Data migration
+   `0024_mark_active_users_staff_verified` marks every active user
+   staff-verified; inactive users stay unverified.
 2. Kenni client, `start` and `callback`, rules, tests. Config off by default.
 3. Onboarding step and callback page in the web UI; strings in
    `src/i18n/auth/en.json`.
@@ -191,4 +199,5 @@ account still starts at `assumed`.
    spec. Privacy page text.
 6. Register the Kenni app, set secrets in `naglasupan-hq`, turn it on.
 
-Do step 1 and mark known users before step 4 ships, or they get locked out.
+Step 1, with its data migration, must ship before step 4, or existing users get
+locked out.

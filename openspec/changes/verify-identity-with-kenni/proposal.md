@@ -16,23 +16,25 @@ directly skips it.
 
 - **One-time identity verification through Kenni** (rafræn skilríki /
   Auðkennisappið, OpenID Connect). Not a login method: email and password stay
-  the way people log in. Runs once per account, right after sign-up or at the
-  next login for an existing unverified account.
+  the way people log in. Runs once per account, right after sign-up.
+- **Existing active accounts are staff-verified on deploy** by a data
+  migration, so they never meet the step. Their self-typed kennitalas stay
+  stored and unproven. Inactive accounts stay unverified.
 - **The kennitala comes only from Kenni.** `User` gains
   `identity_verified_at` and `identity_verified_by` (`kenni` | `staff`). The
   Kenni callback is the only writer of `kennitala`; a proven number overwrites
   a self-typed one, and frees it on any other unverified account that typed
   it. A number already on another verified account is refused.
 - **New onboarding step `verify-identity`**, between `verify-email` and
-  `complete-profile`. Existing unverified users meet it at their next login
-  through the existing onboarding redirect.
+  `complete-profile`. An unverified user who logs in (an account reactivated
+  after the rollout, say) meets it through the existing onboarding redirect.
 - **Server-side gating.** Every authenticated endpoint returns 403 to a user
   who is not identity-verified, except an allowlist (`/me`, `/refresh`,
   `/logout`, `/verify-email`, `/resend-verification`, the two Kenni
   endpoints). Enforced once in the auth layer, so a new endpoint is blocked by
   default.
-- **Staff can mark an account verified in Django admin.** The route for known
-  users and for people without electronic ID. Superusers are marked on
+- **Staff can mark an account verified in Django admin.** The route for people
+  without electronic ID. Superusers are marked on
   creation; `createsuperuser` stops asking for a kennitala.
 - **Kenni off when unconfigured.** With `KENNI_ISSUER` unset the step is hidden
   and gating passes, so dev, CI and e2e run without Kenni. Production refuses
@@ -76,7 +78,7 @@ callback would refuse anyway.
 
 - `apps/users/models.py`: two new fields; `REQUIRED_FIELDS = ["kennitala"]`
   goes; `create_superuser` marks `identity_verified_by=staff`. **Migration**
-  required.
+  required, plus a data migration that marks active users staff-verified.
 - `apps/users/admin.py`: "Mark identity verified" action, list filter on
   `identity_verified_by`.
 - New Kenni client (token exchange, ID token validation with
@@ -104,5 +106,7 @@ callback would refuse anyway.
 **Infra** (`naglasupan-hq`): Kenni app registration, `KENNI_*` secrets, one
 redirect URI per environment.
 
-**Rollout hazard**: gating locks out every existing account not yet verified.
-Known users must be marked in admin before the gating ships.
+**Rollout hazard**: gating would lock out every existing account not yet
+verified. Data migration `0024` marks every active account staff-verified in
+the same deploy, so none is. An inactive account reactivated later meets the
+Kenni step, or staff mark it in admin.

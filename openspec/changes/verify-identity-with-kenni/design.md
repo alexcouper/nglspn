@@ -156,10 +156,17 @@ only route for someone without electronic ID. `create_superuser` sets
 `kennitala` leaves `/register` and `UserCreate` (**BREAKING**, regenerate
 OpenAPI). The register form does not mention Kenni.
 
-### Existing typed kennitalas stay
+### Existing active accounts are staff-verified
 
-They stay in place, unverified, until Kenni overwrites them or another
-account proves the same number. No data migration clears them.
+Data migration `0024_mark_active_users_staff_verified` sets
+`identity_verified_at=now`, `identity_verified_by=staff` on every
+`is_active` user not yet verified, in one `UPDATE`. They never meet the Kenni
+step. Inactive accounts are left unverified; if reactivated they meet the step
+or staff mark them.
+
+Their self-typed kennitalas stay in place, unproven, until Kenni overwrites
+them or another account proves the same number (staff verification does not
+protect the number, see Callback rules). No migration clears them.
 
 ### Kennitala is PII
 
@@ -170,9 +177,10 @@ store the kennitala and nothing else from it, and why.
 
 ## Risks / Trade-offs
 
-- [Gating locks out every existing unverified user, staff included] → mark
-  known users in admin before step 4 ships; superusers are marked by
-  `create_superuser` only from step 1 on, so existing ones need marking too.
+- [Gating locks out every existing unverified user, staff included] → the
+  data migration marks every active account staff-verified, in step 1.
+- [Existing accounts keep unproven kennitalas] → accepted; the first person
+  to prove the number through Kenni takes it from them.
 - [Kenni down] → unverified accounts cannot get past onboarding; verified
   ones are unaffected because it is not a login method. Accepted.
 - [Someone has a kennitala but no electronic ID] → staff marking.
@@ -185,8 +193,8 @@ store the kennitala and nothing else from it, and why.
 
 Build order from the design doc:
 
-1. Fields, migration, admin action, `create_superuser` change. Mark known
-   users.
+1. Fields, migration, admin action, `create_superuser` change. Data
+   migration marking active users staff-verified.
 2. Kenni client, `start` and `callback`, rules, tests. Config off by default.
 3. Onboarding step and callback page in the web UI.
 4. Identity check in the auth layer, with the allowlist.
@@ -194,9 +202,9 @@ Build order from the design doc:
    Privacy text.
 6. Register the Kenni app, set secrets in `naglasupan-hq`, turn it on.
 
-Step 1 and the marking of known users must land before step 4 ships, or
-they are locked out. The start-up hook means step 6's secrets must be set
-before steps 2–5 deploy, or production does not boot.
+Step 1, including the data migration, must land before step 4 ships, or
+existing users are locked out. The start-up hook means step 6's secrets
+must be set before steps 2–5 deploy, or production does not boot.
 
 ## Open Questions
 

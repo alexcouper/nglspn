@@ -4,8 +4,7 @@ Specs: [`specs/identity-verification/spec.md`](specs/identity-verification/spec.
 [`specs/onboarding-framework/spec.md`](specs/onboarding-framework/spec.md).
 Design: [`design.md`](design.md).
 
-Tasks marked **(manual)** are for an operator, not an agent. 1.5 must be done
-before section 4 ships, or known users are locked out.
+Tasks marked **(manual)** are for an operator, not an agent.
 
 ## 1. Data model and admin
 
@@ -20,9 +19,10 @@ before section 4 ships, or known users are locked out.
   `identity_verified_at=now`, `identity_verified_by=staff`, leaves
   `kennitala`) and a list filter on `identity_verified_by`. Tests for both.
 - [x] 1.4 Run `make lint` and `make test` in `src/django-backend/`.
-- [ ] 1.5 **(manual)** After 1.1–1.3 deploy, mark known users (including
-  existing superusers and staff) verified in Django admin. Must be done before
-  section 4 ships.
+- [x] 1.5 Data migration `0024_mark_active_users_staff_verified`: every
+  active user without `identity_verified_at` is marked `staff` with a
+  timestamp; `kennitala` untouched, inactive users left unverified. Tests
+  drive the real migration.
 
 ## 2. Backend: Kenni client and endpoints
 

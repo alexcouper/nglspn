@@ -20,9 +20,19 @@ SHALL keep its meaning of email verified. `kennitala` SHALL stay
 - **WHEN** a user registers
 - **THEN** `identity_verified_at` is null, `identity_verified_by` is blank and `kennitala` is null
 
-#### Scenario: Existing typed kennitala is left in place
-- **WHEN** the change is deployed and an existing account has a self-typed kennitala
-- **THEN** the kennitala is unchanged and the account is not identity-verified
+### Requirement: Existing active accounts are staff-verified on deploy
+A data migration SHALL mark every active account that is not
+identity-verified as verified by `staff`, without changing its `kennitala`.
+Inactive accounts SHALL stay unverified. An account already verified SHALL
+keep its verification.
+
+#### Scenario: Existing active account at deploy
+- **WHEN** the change is deployed and an active account has no `identity_verified_at` and a self-typed kennitala
+- **THEN** `identity_verified_at` is set, `identity_verified_by` is `staff` and the kennitala is unchanged
+
+#### Scenario: Existing inactive account at deploy
+- **WHEN** the change is deployed and an inactive account has no `identity_verified_at`
+- **THEN** the account is not identity-verified
 
 ### Requirement: Kenni start endpoint
 `POST /api/auth/kenni/start` SHALL require a logged-in user and SHALL be
@@ -183,8 +193,8 @@ SHALL live in `src/i18n/auth/en.json`.
 - **WHEN** a user has `verify-email`, `verify-identity` and `complete-profile` pending
 - **THEN** they are returned in that order
 
-#### Scenario: Existing unverified user at next login
-- **WHEN** an existing account that is not identity-verified logs in
+#### Scenario: Unverified user at login
+- **WHEN** an account that is not identity-verified (one reactivated after the rollout, say) logs in
 - **THEN** the web UI routes it to `/onboarding`, which renders the `verify-identity` step
 
 #### Scenario: Verified user

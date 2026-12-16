@@ -30,16 +30,18 @@ class ModerationRowItem(Schema):
 
 
 class ModerationRowResponse(Schema):
-    """One subject in the queue (and, later, the content view)."""
+    """One subject in the queue or the content view."""
 
     type: Literal["article", "discussion", "project"]
     id: UUID
     title: str
     excerpt: str
+    body: str | None
     link: str
     state: str
     is_live: bool
     published_at: datetime | None
+    content_edited_at: datetime
     author: ModerationAuthor | None
     last_decision: ModerationDecision | None
     item: ModerationRowItem | None

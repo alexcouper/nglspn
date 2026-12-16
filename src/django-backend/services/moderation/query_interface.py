@@ -30,6 +30,25 @@ class Queue(StrEnum):
     RESOLVED = "resolved"
 
 
+class ContentState(StrEnum):
+    LIVE = "live"
+    HIDDEN = "hidden"
+    # Live, and changed by its author after the last decision on it.
+    EDITED = "edited"
+
+
+@dataclass(frozen=True)
+class ContentFilter:
+    """The content view's filters. Empty or None means "any"."""
+
+    subject_type: SubjectType | None = None
+    state: ContentState | None = None
+    # Matched, word by word, against the author's name and email.
+    author: str = ""
+    # Matched, word by word, against title and body.
+    q: str = ""
+
+
 @dataclass(frozen=True)
 class RowAuthor:
     id: UUID
@@ -67,12 +86,16 @@ class ModerationRow:
     id: UUID
     title: str
     excerpt: str
+    # A discussion's whole text, which a moderator reads in the row: it has no
+    # page of its own. None for articles and projects.
+    body: str | None
     link: str
     # The subject's own state field: an article's `global_visibility`, a
     # project's `status`.
     state: str
     is_live: bool
     published_at: datetime | None
+    content_edited_at: datetime
     author: RowAuthor | None
     last_decision: Decision | None
     item: RowItem | None
@@ -119,6 +142,14 @@ class ModerationQueryInterface(ABC):
     def queue(self, queue: Queue, *, page: int, per_page: int) -> Page[ModerationRow]:
         """One page of a queue tab, newest item first; Resolved by newest
         decision."""
+
+    @abstractmethod
+    def content(
+        self, content_filter: ContentFilter, *, page: int, per_page: int
+    ) -> Page[ModerationRow]:
+        """One page of everything published or submitted (never drafts),
+        newest `content_edited_at` first. Each row stands for its subject's
+        open item, if it has one."""
 
     @abstractmethod
     def row_for(self, subject: Subject, item: ModerationItem | None) -> ModerationRow:

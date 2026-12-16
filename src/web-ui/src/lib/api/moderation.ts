@@ -1,4 +1,5 @@
 import type { components } from "../api-types";
+import type { Article } from "./articles";
 import type { APIClient } from "./base";
 
 export type ModerationRow = components["schemas"]["ModerationRowResponse"];
@@ -11,6 +12,23 @@ export type ModerationUserPage =
 export type ModerationSubjectType = ModerationRow["type"];
 export type TrustLevel = ModerationUser["trust_level"];
 export type ModerationQueue = "flagged" | "recent" | "resolved";
+export type ContentState = "live" | "hidden" | "edited";
+
+export const SUBJECT_TYPES: readonly ModerationSubjectType[] = [
+  "article",
+  "project",
+  "discussion",
+];
+export const CONTENT_STATES: readonly ContentState[] = ["live", "hidden", "edited"];
+
+// The content view's filters; a missing one means "any".
+export interface ContentFilters {
+  type?: ModerationSubjectType;
+  state?: ContentState;
+  author?: string;
+  q?: string;
+  page?: number;
+}
 
 export const TRUST_LEVELS: readonly TrustLevel[] = [
   "distrusted",
@@ -35,6 +53,21 @@ export class ModerationClient {
     return this.client.request<ModerationQueuePage>(
       `/api/moderation/items?${params}`,
     );
+  }
+
+  async listContent(filters: ContentFilters): Promise<ModerationQueuePage> {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(filters)) {
+      if (value !== undefined && value !== "") params.set(key, String(value));
+    }
+    return this.client.request<ModerationQueuePage>(
+      `/api/moderation/content?${params}`,
+    );
+  }
+
+  // A published article in full, hidden or not.
+  async getArticle(id: string): Promise<Article> {
+    return this.client.request<Article>(`/api/moderation/article/${id}`);
   }
 
   async accept(type: ModerationSubjectType, id: string): Promise<ModerationRow> {

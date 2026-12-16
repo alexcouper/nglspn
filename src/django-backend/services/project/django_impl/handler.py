@@ -66,6 +66,11 @@ def _enqueue_approval_email_after_commit(project_id: UUID) -> None:
     transaction.on_commit(enqueue)
 
 
+def _tags_change(project: Project, valid_tags: QuerySet[Tag] | None) -> bool:
+    new_ids = {tag.pk for tag in valid_tags} if valid_tags is not None else set()
+    return new_ids != set(project.tags.values_list("pk", flat=True))
+
+
 def _submit_for_review(project: Project) -> None:
     from services import HANDLERS  # noqa: PLC0415
 
@@ -161,8 +166,13 @@ class DjangoProjectHandler(ProjectHandlerInterface):
             domain = domain.replace("www.", "")
             update_fields["title"] = domain or "Untitled Project"
 
+        content_changed = any(
+            getattr(project, field) != value for field, value in update_fields.items()
+        ) or _tags_change(project, valid_tags)
         for field, value in update_fields.items():
             setattr(project, field, value)
+        if content_changed:
+            project.content_edited_at = timezone.now()
 
         resubmitted = project.status == ProjectStatus.REJECTED
         if resubmitted:
@@ -219,11 +229,14 @@ class DjangoProjectHandler(ProjectHandlerInterface):
             project.status = ProjectStatus.PENDING
             project.published_at = now
             project.submission_month = now.strftime("%Y-%m")
+            # Moderators first see the content now.
+            project.content_edited_at = now
             project.save(
                 update_fields=[
                     "status",
                     "published_at",
                     "submission_month",
+                    "content_edited_at",
                     "updated_at",
                 ]
             )

@@ -19,6 +19,7 @@ from services.moderation.query_interface import (
     SubjectType,
 )
 
+from .content import content_keys, open_items_by_subject
 from .rows import ITEM_SUBJECT_RELATIONS, build_rows
 
 if TYPE_CHECKING:
@@ -28,7 +29,7 @@ if TYPE_CHECKING:
 
     from apps.users.models import User
     from services.moderation.handler_interface import Subject
-    from services.moderation.query_interface import ModerationRow
+    from services.moderation.query_interface import ContentFilter, ModerationRow
 
 
 def subject_lookup(subject: Subject) -> dict[str, Any]:
@@ -148,6 +149,27 @@ class DjangoModerationQuery(ModerationQueryInterface):
             )[offset : offset + per_page]
         )
         rows = build_rows([(item.subject, item) for item in page_items])
+        return _paged(rows, total=total, page=page, per_page=per_page)
+
+    def content(
+        self, content_filter: ContentFilter, *, page: int, per_page: int
+    ) -> Page[ModerationRow]:
+        keys_query = content_keys(content_filter)
+        total = keys_query.count()
+        offset = (page - 1) * per_page
+        keys = [
+            (SubjectType(key["kind"]), key["id"])
+            for key in keys_query[offset : offset + per_page]
+        ]
+        subjects: dict[tuple[SubjectType, UUID], Subject] = {}
+        for kind in {kind for kind, _ in keys}:
+            ids = [subject_id for k, subject_id in keys if k == kind]
+            for subject in _SUBJECT_QUERYSETS[kind]().filter(pk__in=ids):
+                subjects[(kind, subject.pk)] = subject
+        open_items = open_items_by_subject(keys)
+        rows = build_rows(
+            [(subjects[key], open_items.get(key)) for key in keys if key in subjects]
+        )
         return _paged(rows, total=total, page=page, per_page=per_page)
 
     def row_for(self, subject: Subject, item: ModerationItem | None) -> ModerationRow:

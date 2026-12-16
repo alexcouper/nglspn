@@ -2,6 +2,7 @@ import uuid
 
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 
 class Discussion(models.Model):
@@ -25,6 +26,8 @@ class Discussion(models.Model):
         related_name="replies",
     )
     body = models.TextField()
+    # See Article.content_edited_at.
+    content_edited_at = models.DateTimeField(default=timezone.now)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

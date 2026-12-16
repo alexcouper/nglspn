@@ -133,10 +133,12 @@ export function makeModerationRow(
     id: `article-${n}`,
     title: `Article ${n}`,
     excerpt: `What article ${n} says`,
+    body: null,
     link: `/projects/a-project/articles/article-${n}`,
     state: "auto",
     is_live: true,
     published_at: "2026-12-01T10:00:00Z",
+    content_edited_at: "2026-12-01T10:00:00Z",
     author: {
       id: `author-${n}`,
       name: `Author ${n}`,

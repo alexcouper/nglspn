@@ -24,6 +24,8 @@ const PRIVATE_ROUTES = [
   "/my-reviews",
   "/moderation",
   "/moderation/users",
+  "/moderation/content",
+  "/moderation/preview/[type]/[id]",
 ];
 
 // The legacy listing kept around since the /projects redesign. Unreachable

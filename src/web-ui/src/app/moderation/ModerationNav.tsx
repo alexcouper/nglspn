@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 
 const PAGES = [
   { href: "/moderation", key: "queue" },
+  { href: "/moderation/content", key: "content" },
   { href: "/moderation/users", key: "users" },
 ] as const;
 

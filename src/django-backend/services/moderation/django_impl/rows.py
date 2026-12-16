@@ -1,6 +1,6 @@
 """Moderation rows, built from subjects.
 
-The queue builds them from its items' subjects; the content view will build
+The queue builds them from its items' subjects; the content view builds
 them from subjects that may never have had an item. Last decisions are read in
 one query for a whole page.
 """
@@ -120,10 +120,12 @@ def _article_fields(article: Article) -> dict:
     return {
         "title": article.title,
         "excerpt": derive_summary(article.body, EXCERPT_LENGTH),
+        "body": None,
         "link": f"{container}/articles/{article.slug}",
         "state": article.global_visibility,
         "is_live": article.is_globally_visible,
         "published_at": article.published_at,
+        "content_edited_at": article.content_edited_at,
         "author": article.author,
     }
 
@@ -134,10 +136,12 @@ def _project_fields(project: Project) -> dict:
         "excerpt": derive_summary(
             project.tagline or project.description, EXCERPT_LENGTH
         ),
+        "body": None,
         "link": f"/projects/{project.slug or project.id}",
         "state": project.status,
         "is_live": project.status == ProjectStatus.APPROVED,
         "published_at": project.published_at,
+        "content_edited_at": project.content_edited_at,
         "author": project.creator,
     }
 
@@ -147,6 +151,7 @@ def _discussion_fields(discussion: Discussion) -> dict:
     return {
         "title": "",
         "excerpt": derive_summary(discussion.body, EXCERPT_LENGTH),
+        "body": discussion.body,
         "link": (
             f"/projects/{project.slug or project.id}"
             f"?comment={discussion.id}#discussions"
@@ -155,6 +160,7 @@ def _discussion_fields(discussion: Discussion) -> dict:
         "state": "visible",
         "is_live": True,
         "published_at": discussion.created_at,
+        "content_edited_at": discussion.content_edited_at,
         "author": discussion.author,
     }
 

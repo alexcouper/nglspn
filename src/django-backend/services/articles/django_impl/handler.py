@@ -45,6 +45,14 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+# What a reader sees of an article. A change to any of them is an edit that
+# moderation's "edited since review" should surface; a channel move or a date
+# change is not.
+_CONTENT_FIELDS = frozenset(
+    {"title", "body", "summary", "listing_image", "listing_crop"}
+)
+
+
 def _is_backdated(approved_at: datetime | None) -> bool:
     """True when an article became visible more than 60s ago.
 
@@ -165,6 +173,9 @@ class DjangoArticleHandler(ArticleHandlerInterface):
             article.published_at = published_at
             update_fields.append("published_at")
 
+        if _CONTENT_FIELDS.intersection(update_fields):
+            article.content_edited_at = timezone.now()
+            update_fields.append("content_edited_at")
         if update_fields:
             article.save(update_fields=update_fields)
         return article
@@ -195,6 +206,7 @@ class DjangoArticleHandler(ArticleHandlerInterface):
                 "published_at",
                 "global_visibility",
                 "approved_at",
+                "content_edited_at",
             ]
             if article.is_author_owned and article.channel_id is None:
                 # The person's one channel, made on their first publish. Its
@@ -204,6 +216,8 @@ class DjangoArticleHandler(ArticleHandlerInterface):
                 update_fields.append("channel")
             article.state = ArticleState.PUBLISHED
             article.published_at = effective_published_at
+            # Readers first see the content now, whatever date it claims.
+            article.content_edited_at = timezone.now()
             article.global_visibility = _resolve_visibility_on_publish(article)
             # A publish that is visible immediately is its own approval, and it
             # takes the publish time rather than `now` so a backdated import

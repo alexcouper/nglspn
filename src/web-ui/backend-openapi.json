@@ -5222,6 +5222,195 @@
         ]
       }
     },
+    "/api/moderation/content": {
+      "get": {
+        "operationId": "api_routers_moderation_list_content",
+        "summary": "List Content",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "type",
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "article",
+                    "discussion",
+                    "project"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Type"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "live",
+                    "hidden",
+                    "edited"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "author",
+            "schema": {
+              "default": "",
+              "title": "Author",
+              "type": "string"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "default": "",
+              "title": "Q",
+              "type": "string"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "default": 1,
+              "title": "Page",
+              "type": "integer"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "default": 20,
+              "title": "Per Page",
+              "type": "integer"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationQueueResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Moderation"
+        ],
+        "security": [
+          {
+            "JWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/moderation/article/{article_id}": {
+      "get": {
+        "operationId": "api_routers_moderation_get_article",
+        "summary": "Get Article",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "article_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Article Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticleOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "An article in full, hidden or not, for a moderator to read before\ndeciding. The public by-slug routes are fetched without a token, so they\n404 on a hidden article. Drafts are not a moderator's business.",
+        "tags": [
+          "Moderation"
+        ],
+        "security": [
+          {
+            "JWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/moderation/{subject_type}/{subject_id}/accept": {
       "post": {
         "operationId": "api_routers_moderation_accept",
@@ -10645,7 +10834,7 @@
         "type": "object"
       },
       "ModerationRowResponse": {
-        "description": "One subject in the queue (and, later, the content view).",
+        "description": "One subject in the queue or the content view.",
         "properties": {
           "type": {
             "enum": [
@@ -10668,6 +10857,17 @@
           "excerpt": {
             "title": "Excerpt",
             "type": "string"
+          },
+          "body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
           },
           "link": {
             "title": "Link",
@@ -10692,6 +10892,11 @@
               }
             ],
             "title": "Published At"
+          },
+          "content_edited_at": {
+            "format": "date-time",
+            "title": "Content Edited At",
+            "type": "string"
           },
           "author": {
             "anyOf": [
@@ -10729,10 +10934,12 @@
           "id",
           "title",
           "excerpt",
+          "body",
           "link",
           "state",
           "is_live",
           "published_at",
+          "content_edited_at",
           "author",
           "last_decision",
           "item"

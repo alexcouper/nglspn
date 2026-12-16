@@ -34,8 +34,10 @@ export type {
   ModerationQueue,
   TrustLevel,
   RejectInput,
+  ContentState,
+  ContentFilters,
 } from "./moderation";
-export { TRUST_LEVELS } from "./moderation";
+export { TRUST_LEVELS, SUBJECT_TYPES, CONTENT_STATES } from "./moderation";
 
 // Types - Auth
 export type { User, TokenResponse, VerifyEmailResponse, ResendVerificationResponse } from "./auth";

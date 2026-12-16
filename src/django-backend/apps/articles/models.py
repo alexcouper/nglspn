@@ -205,6 +205,11 @@ class Article(models.Model):
     is_spotlight = models.BooleanField(default=False)
     # Set by an admin; once passed, the article drops out of Recent and "read next".
     recent_until = models.DateTimeField(null=True, blank=True)
+    # When the author last changed what readers see. Moderation's "edited
+    # since review" compares it with the last decision, so only the author's
+    # own update handler moves it; `updated_at` moves on every save,
+    # moderation's included.
+    content_edited_at = models.DateTimeField(default=timezone.now)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

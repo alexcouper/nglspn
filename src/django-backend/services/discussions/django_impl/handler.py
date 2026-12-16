@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from django.utils import timezone
+
 from apps.discussions.models import Discussion
 from services.discussions.exceptions import (
     DiscussionNotFoundError,
@@ -57,8 +59,10 @@ class DjangoDiscussionHandler(DiscussionHandlerInterface):
         if discussion.author_id != requesting_user_id:
             raise NotDiscussionAuthorError
 
-        discussion.body = body
-        discussion.save()
+        if body != discussion.body:
+            discussion.body = body
+            discussion.content_edited_at = timezone.now()
+            discussion.save(update_fields=["body", "content_edited_at", "updated_at"])
         return discussion
 
     def delete_discussion(self, discussion_id: UUID, requesting_user_id: UUID) -> None:

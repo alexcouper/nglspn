@@ -28,7 +28,7 @@ The `DiscussionResponse` and `ReplyResponse` API schemas SHALL include an `is_ed
 
 The system SHALL store discussions in a single model with a self-referential parent foreign key. A discussion with no parent is a root discussion (tied to a project). A discussion with a parent is a reply. Both require a project foreign key and an author foreign key. Replies-of-replies are not supported: a reply MUST have a root discussion (parent.parent_id is null) as its parent.
 
-Each discussion SHALL have: id (UUID), project (FK), author (FK to User), parent (nullable FK to self), body (text), created_at, and updated_at.
+Each discussion SHALL have: id (UUID), project (FK), author (FK to User), parent (nullable FK to self), body (text), content_edited_at, created_at, and updated_at. `content_edited_at` moves only when the author changes the body; moderation reads it for "edited since review".
 
 #### Scenario: Create a root discussion on a project
 - **WHEN** an authenticated user submits a new discussion with a body and project ID

@@ -14,6 +14,7 @@ from django.http import HttpRequest
 from ninja import Query, Router
 
 from api.auth.security import auth, require_moderator
+from api.schemas.article import ArticleOut
 from api.schemas.errors import Error
 from api.schemas.moderation import (
     ModerationHistoryEntry,
@@ -24,12 +25,18 @@ from api.schemas.moderation import (
     RejectRequest,
     TrustLevelRequest,
 )
+from apps.articles.models import ArticleState
 from services import HANDLERS, REPO
 from services.moderation.exceptions import (
     NotModeratableError,
     UnsupportedSubjectError,
 )
-from services.moderation.query_interface import Queue, SubjectType
+from services.moderation.query_interface import (
+    ContentFilter,
+    ContentState,
+    Queue,
+    SubjectType,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -42,6 +49,7 @@ if TYPE_CHECKING:
 router = Router(tags=["Moderation"])
 
 QueueName = Literal["flagged", "recent", "resolved"]
+ContentStateName = Literal["live", "hidden", "edited"]
 SubjectTypeName = Literal["article", "discussion", "project"]
 
 _MAX_PER_PAGE = 100
@@ -123,6 +131,51 @@ def list_items(
         return moderator
     page, per_page = _page_bounds(page, per_page)
     return REPO.moderation.queue(Queue(queue), page=page, per_page=per_page)
+
+
+@router.get(
+    "/content",
+    response={200: ModerationQueueResponse, 401: Error, 404: Error},
+    auth=auth,
+)
+def list_content(
+    request: HttpRequest,
+    type: SubjectTypeName | None = Query(None),  # noqa: A002 - the API's name
+    state: ContentStateName | None = Query(None),
+    author: str = Query(""),
+    q: str = Query(""),
+    page: int = Query(1),
+    per_page: int = Query(20),
+) -> object:
+    moderator = require_moderator(request.auth)
+    if isinstance(moderator, tuple):
+        return moderator
+    page, per_page = _page_bounds(page, per_page)
+    content_filter = ContentFilter(
+        subject_type=SubjectType(type) if type else None,
+        state=ContentState(state) if state else None,
+        author=author.strip(),
+        q=q.strip(),
+    )
+    return REPO.moderation.content(content_filter, page=page, per_page=per_page)
+
+
+@router.get(
+    "/article/{article_id}",
+    response={200: ArticleOut, 401: Error, 404: Error},
+    auth=auth,
+)
+def get_article(request: HttpRequest, article_id: UUID) -> object:
+    """An article in full, hidden or not, for a moderator to read before
+    deciding. The public by-slug routes are fetched without a token, so they
+    404 on a hidden article. Drafts are not a moderator's business."""
+    moderator = require_moderator(request.auth)
+    if isinstance(moderator, tuple):
+        return moderator
+    article = REPO.articles.get_by_id(article_id)
+    if article is None or article.state != ArticleState.PUBLISHED:
+        return 404, {"detail": "Article not found"}
+    return article
 
 
 @router.post(

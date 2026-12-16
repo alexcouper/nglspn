@@ -13,6 +13,7 @@ import type {
 import { useToasts } from "@/contexts/toasts";
 import { useRequireModerator } from "@/hooks/useRequireModerator";
 import { ModerationHeader } from "./ModerationNav";
+import { Pager } from "./Pager";
 import { ModerationRowCard } from "./ModerationRowCard";
 import { useModerationActions } from "./useModerationActions";
 
@@ -143,7 +144,7 @@ export function ModerationQueue() {
               <p className="text-sm text-muted-foreground">{t(`empty.${queue}`)}</p>
             </div>
           ) : (
-            <div className="bg-white rounded-xl border border-border divide-y divide-slate-100 overflow-hidden">
+            <div className="space-y-3">
               {result.rows.map((row) => (
                 <ModerationRowCard
                   key={`${row.type}:${row.id}:${row.item?.id ?? ""}`}
@@ -156,28 +157,8 @@ export function ModerationQueue() {
             </div>
           )}
 
-          {result && result.pages > 1 && (
-            <div className="flex items-center justify-between gap-2 text-sm">
-              <button
-                type="button"
-                className="btn-secondary !px-3 !py-1.5"
-                disabled={page <= 1}
-                onClick={() => setPage(page - 1)}
-              >
-                {t("previous")}
-              </button>
-              <span className="text-muted-foreground">
-                {t("pageOf", { page, pages: result.pages })}
-              </span>
-              <button
-                type="button"
-                className="btn-secondary !px-3 !py-1.5"
-                disabled={page >= result.pages}
-                onClick={() => setPage(page + 1)}
-              >
-                {t("next")}
-              </button>
-            </div>
+          {result && (
+            <Pager page={page} pages={result.pages} onChange={setPage} />
           )}
         </div>
       </section>

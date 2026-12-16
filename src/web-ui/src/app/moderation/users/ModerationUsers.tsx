@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { api } from "@/lib/api";
-import type { ModerationUser, TrustLevel } from "@/lib/api";
+import type { ModerationUser, ModerationUserPage, TrustLevel } from "@/lib/api";
 import { useToasts } from "@/contexts/toasts";
 import { useRequireModerator } from "@/hooks/useRequireModerator";
 import { formatDate } from "@/lib/utils";
 import { ModerationHeader } from "../ModerationNav";
+import { Pager } from "../Pager";
 import { TrustLevelSelect } from "../TrustLevelSelect";
 import { useModerationActions } from "../useModerationActions";
 
@@ -20,7 +21,8 @@ export function ModerationUsers() {
   const { showToast } = useToasts();
   const { setTrustLevel } = useModerationActions();
   const [query, setQuery] = useState("");
-  const [users, setUsers] = useState<ModerationUser[] | null>(null);
+  const [page, setPage] = useState(1);
+  const [result, setResult] = useState<ModerationUserPage | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
 
   useEffect(() => {
@@ -28,9 +30,9 @@ export function ModerationUsers() {
     let cancelled = false;
     const timer = window.setTimeout(() => {
       api.moderation
-        .searchUsers(query.trim())
-        .then((page) => {
-          if (!cancelled) setUsers(page.rows);
+        .searchUsers(query.trim(), page)
+        .then((loaded) => {
+          if (!cancelled) setResult(loaded);
         })
         .catch(() => {
           if (!cancelled) showToast({ kind: "error", title: t("loadFailed") });
@@ -40,7 +42,7 @@ export function ModerationUsers() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [isReady, query, showToast, t]);
+  }, [isReady, query, page, showToast, t]);
 
   if (!isReady) return null;
 
@@ -50,8 +52,12 @@ export function ModerationUsers() {
     const updated = await setTrustLevel(user.id, name, level);
     setSaving(null);
     if (updated) {
-      setUsers((current) =>
-        current && current.map((u) => (u.id === updated.id ? updated : u)),
+      setResult(
+        (current) =>
+          current && {
+            ...current,
+            rows: current.rows.map((u) => (u.id === updated.id ? updated : u)),
+          },
       );
     }
   };
@@ -67,22 +73,25 @@ export function ModerationUsers() {
             aria-label={t("searchLabel")}
             placeholder={t("searchPlaceholder")}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
           />
 
-          {users === null ? (
+          {result === null ? (
             <div className="space-y-3" aria-hidden>
               {[0, 1, 2].map((i) => (
                 <div key={i} className="skeleton rounded-xl h-16" />
               ))}
             </div>
-          ) : users.length === 0 ? (
+          ) : result.rows.length === 0 ? (
             <div className="bg-white rounded-xl border border-border px-6 py-16 text-center">
               <p className="text-sm text-muted-foreground">{t("empty")}</p>
             </div>
           ) : (
             <ul className="bg-white rounded-xl border border-border divide-y divide-slate-100 overflow-hidden">
-              {users.map((user) => {
+              {result.rows.map((user) => {
                 const name = user.name || tRow("unnamedAuthor");
                 return (
                   <li
@@ -114,6 +123,10 @@ export function ModerationUsers() {
                 );
               })}
             </ul>
+          )}
+
+          {result && (
+            <Pager page={page} pages={result.pages} onChange={setPage} />
           )}
         </div>
       </section>

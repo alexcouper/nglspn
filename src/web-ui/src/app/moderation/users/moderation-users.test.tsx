@@ -29,6 +29,10 @@ function found(...rows: ModerationUser[]) {
   return { rows, total: rows.length, page: 1, per_page: 20, pages: 1 };
 }
 
+function pageOf(pages: number, page: number, ...rows: ModerationUser[]) {
+  return { rows, total: pages * 20, page, per_page: 20, pages };
+}
+
 let mounted: { root: Root; container: HTMLElement } | null = null;
 
 async function mountUsers() {
@@ -77,6 +81,22 @@ async function chooseTrust(container: HTMLElement, name: string, level: string) 
   });
 }
 
+async function clickButton(container: HTMLElement, label: string) {
+  const button = Array.from(container.querySelectorAll("button")).find(
+    (b) => b.textContent === label,
+  )!;
+  await act(async () => {
+    button.click();
+  });
+  await settleSearch();
+}
+
+function button(container: HTMLElement, label: string) {
+  return Array.from(container.querySelectorAll("button")).find(
+    (b) => b.textContent === label,
+  );
+}
+
 function listedNames(container: HTMLElement): string[] {
   return Array.from(container.querySelectorAll("li p:first-child")).map(
     (p) => p.childNodes[0]?.textContent ?? "",
@@ -106,7 +126,7 @@ describe("ModerationUsers", () => {
 
     const container = await mountUsers();
 
-    expect(searchUsers).toHaveBeenCalledWith("");
+    expect(searchUsers).toHaveBeenCalledWith("", 1);
     expect(listedNames(container)).toEqual(["Gunnar"]);
     expect(container.textContent).toContain("2 open items");
   });
@@ -119,8 +139,50 @@ describe("ModerationUsers", () => {
 
     await search(container, "sig");
 
-    expect(searchUsers).toHaveBeenLastCalledWith("sig");
+    expect(searchUsers).toHaveBeenLastCalledWith("sig", 1);
     expect(listedNames(container)).toEqual(["Sigrún"]);
+  });
+
+  it("has no page controls when everyone fits on one page", async () => {
+    searchUsers.mockResolvedValue(found(makeModerationUser({ name: "Only" })));
+
+    const container = await mountUsers();
+
+    expect(button(container, "Next")).toBeUndefined();
+  });
+
+  it("moves to the next page of users and back", async () => {
+    searchUsers
+      .mockResolvedValueOnce(pageOf(2, 1, makeModerationUser({ name: "Newest" })))
+      .mockResolvedValueOnce(pageOf(2, 2, makeModerationUser({ name: "Oldest" })))
+      .mockResolvedValueOnce(pageOf(2, 1, makeModerationUser({ name: "Newest" })));
+    const container = await mountUsers();
+    expect(container.textContent).toContain("Page 1 of 2");
+    expect(button(container, "Previous")!.disabled).toBe(true);
+
+    await clickButton(container, "Next");
+
+    expect(searchUsers).toHaveBeenLastCalledWith("", 2);
+    expect(listedNames(container)).toEqual(["Oldest"]);
+    expect(button(container, "Next")!.disabled).toBe(true);
+
+    await clickButton(container, "Previous");
+
+    expect(searchUsers).toHaveBeenLastCalledWith("", 1);
+    expect(listedNames(container)).toEqual(["Newest"]);
+  });
+
+  it("starts a new search at the first page", async () => {
+    searchUsers
+      .mockResolvedValueOnce(pageOf(2, 1, makeModerationUser({ name: "Newest" })))
+      .mockResolvedValueOnce(pageOf(2, 2, makeModerationUser({ name: "Oldest" })))
+      .mockResolvedValueOnce(found(makeModerationUser({ name: "Sigrún" })));
+    const container = await mountUsers();
+    await clickButton(container, "Next");
+
+    await search(container, "sig");
+
+    expect(searchUsers).toHaveBeenLastCalledWith("sig", 1);
   });
 
   it("sets a user's trust level", async () => {

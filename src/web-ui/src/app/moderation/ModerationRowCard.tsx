@@ -79,7 +79,8 @@ export function ModerationRowCard({
   const href = viewHref(row);
 
   return (
-    <article className="px-4 py-4 space-y-3" aria-label={row.title}>
+    <article
+      className="bg-white rounded-xl border border-border px-4 py-4 space-y-3" aria-label={row.title}>
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="badge badge-neutral">{t(`type.${row.type}`)}</span>
         {row.is_live ? (

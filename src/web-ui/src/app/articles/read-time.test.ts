@@ -39,7 +39,7 @@ describe("readingMinutes", () => {
   it("ignores interactive block fences but counts the prose inside them", () => {
     // 299 words is 1.495 minutes: one stray word from the fence would round
     // it up to 2.
-    const interactive = `:::interactive{name="school-photo-2026"}\n![88 projects on stage](https://example.test/stage.jpg)\n\n${words(299)}\n:::\n`;
+    const interactive = `:::interactive{name="school-photo-2026"}\n![85 projects on stage](https://example.test/stage.jpg)\n\n${words(299)}\n:::\n`;
 
     expect(readingMinutes(interactive)).toBe(1);
   });

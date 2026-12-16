@@ -6,6 +6,7 @@ import { CompetitionsClient } from "./competitions";
 import { DiscoverClient } from "./discover";
 import { DiscussionsClient } from "./discussions";
 import { FollowsClient } from "./follows";
+import { ModerationClient } from "./moderation";
 import { ProjectsClient } from "./projects";
 import { MyProjectsClient } from "./my-projects";
 import { MyReviewClient } from "./my-review";
@@ -23,6 +24,7 @@ export class API {
   readonly discover: DiscoverClient;
   readonly discussions: DiscussionsClient;
   readonly follows: FollowsClient;
+  readonly moderation: ModerationClient;
   readonly projects: ProjectsClient;
   readonly myProjects: MyProjectsClient;
   readonly myReview: MyReviewClient;
@@ -39,6 +41,7 @@ export class API {
     this.discover = new DiscoverClient(this.client);
     this.discussions = new DiscussionsClient(this.client);
     this.follows = new FollowsClient(this.client);
+    this.moderation = new ModerationClient(this.client);
     this.projects = new ProjectsClient(this.client);
     this.myProjects = new MyProjectsClient(this.client);
     this.myReview = new MyReviewClient(this.client);

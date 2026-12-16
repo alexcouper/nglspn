@@ -16,7 +16,7 @@ from api.routers._helpers import (
 )
 from api.schemas.article import ArticleCreate, ArticleListItem, ArticleOut
 from api.schemas.errors import Error
-from apps.articles.models import Article
+from apps.articles.models import Article, ArticleState
 from apps.users.models import User
 from services import HANDLERS, REPO
 from services.articles.exceptions import (
@@ -40,6 +40,10 @@ def can_view_hidden(article: Article, user: User | None) -> bool:
     if user is None:
         return False
     if article.author_id == user.id:
+        return True
+    # A moderator judges what has been published, hidden or not; drafts stay
+    # private to their authors.
+    if article.state == ArticleState.PUBLISHED and user.is_moderator:
         return True
     if article.project_id is None:
         return False

@@ -185,6 +185,14 @@ Publishing SHALL open a `ModerationItem` in the publish transaction according to
 
 Visibility decisions SHALL go through `HANDLERS.moderation.accept` / `reject`, including the Django admin Approve and Demote actions, so each leaves a resolved `ModerationItem`. Accept moves `pending` or `demoted` to `approved` and leaves `auto` alone; reject moves `auto`, `pending` or `approved` to `demoted`. A draft SHALL NOT be accepted or rejected.
 
+Publishing an already-published Article SHALL change nothing: not its `global_visibility`, not its `published_at`, and it SHALL open no `ModerationItem` and fan out nothing. Otherwise an author could republish a demoted article to make it live again.
+
+#### Scenario: Republishing a demoted article
+- **GIVEN** a published Article A with `global_visibility = demoted`
+- **WHEN** its author publishes A again
+- **THEN** A's `global_visibility` SHALL still be `demoted`
+- **AND** A SHALL have no open `ModerationItem`
+
 #### Scenario: Assumed author's article is queued while live
 - **GIVEN** a User U with `trust_level = assumed`
 - **WHEN** U publishes an internal Article A

@@ -12,6 +12,7 @@ export { CompetitionsClient } from "./competitions";
 export { DiscoverClient } from "./discover";
 export { DiscussionsClient } from "./discussions";
 export { FollowsClient } from "./follows";
+export { ModerationClient } from "./moderation";
 export { ProjectsClient } from "./projects";
 export { MyProjectsClient } from "./my-projects";
 export { MyReviewClient } from "./my-review";
@@ -21,6 +22,20 @@ export { TagsClient } from "./tags";
 
 // Types - Users
 export type { PublicUserProfile, UserProfile, UserProject, UserArticle } from "./users";
+
+// Types - Moderation
+export type {
+  ModerationRow,
+  ModerationQueuePage,
+  ModerationHistoryEntry,
+  ModerationUser,
+  ModerationUserPage,
+  ModerationSubjectType,
+  ModerationQueue,
+  TrustLevel,
+  RejectInput,
+} from "./moderation";
+export { TRUST_LEVELS } from "./moderation";
 
 // Types - Auth
 export type { User, TokenResponse, VerifyEmailResponse, ResendVerificationResponse } from "./auth";

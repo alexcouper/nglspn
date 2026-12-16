@@ -145,6 +145,12 @@ class DjangoModerationHandler(ModerationHandlerInterface):
                 locked, ModerationStatus.REJECTED, moderator, note=note
             )
 
+    def set_trust_level(self, user_id: UUID, trust_level: str) -> None:
+        if trust_level not in TrustLevel.values:
+            msg = f"invalid trust level: {trust_level!r}"
+            raise ValueError(msg)
+        User.objects.filter(pk=user_id).update(trust_level=trust_level)
+
     # ------------------------------------------------------------------
 
     def _open(self, subject: Article | Project, reason: str) -> ModerationItem:

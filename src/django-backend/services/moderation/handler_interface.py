@@ -4,6 +4,8 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from uuid import UUID
+
     from apps.articles.models import Article
     from apps.discussions.models import Discussion
     from apps.moderation.models import ModerationItem
@@ -42,3 +44,8 @@ class ModerationHandlerInterface(ABC):
     ) -> ModerationItem:
         """Hide the subject and resolve its open item, or record the decision
         as a new resolved item when nothing was open."""
+
+    @abstractmethod
+    def set_trust_level(self, user_id: UUID, trust_level: str) -> None:
+        """Change what the user's next posts do. Existing content is left
+        alone; the queue handles that."""

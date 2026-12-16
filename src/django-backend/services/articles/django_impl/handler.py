@@ -177,6 +177,13 @@ class DjangoArticleHandler(ArticleHandlerInterface):
     ) -> Article:
         article = self._get_article(article_id)
 
+        # Publishing again would recompute `global_visibility` from the
+        # author's trust level, so an author could undo a moderator's demotion.
+        # Visibility after the first publish belongs to moderation; a date
+        # change goes through `update_article`.
+        if article.state == ArticleState.PUBLISHED:
+            return article
+
         if not article.title or not article.body:
             raise ArticleNotPublishableError
 

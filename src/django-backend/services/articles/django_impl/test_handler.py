@@ -19,6 +19,7 @@ from apps.articles.models import (
     ArticleState,
 )
 from apps.follows.models import Follow, FollowedChannel
+from apps.moderation.models import ModerationStatus
 from apps.notifications.models import Notification
 from apps.projects.models import Image, UploadStatus
 from apps.users.models import ArticleEmailFrequency, TrustLevel
@@ -412,6 +413,57 @@ class TestPublishQueryCount:
             twenty_followers = _count_queries(lambda: self.handler.publish(twenty.id))
 
         assert twenty_followers == one_follower
+
+
+def _published_then_demoted(author) -> Article:
+    handler = DjangoArticleHandler()
+    article = ArticleFactory(project=ProjectFactory(owner=author), author=author)
+    handler.publish(article.id)
+    handler.set_global_visibility(article.id, ArticleGlobalVisibility.DEMOTED)
+    return Article.objects.get(pk=article.id)
+
+
+def _open_items_for(article: Article) -> int:
+    return article.moderation_items.filter(status=ModerationStatus.OPEN).count()
+
+
+@pytest.mark.django_db
+class TestPublishingAnAlreadyPublishedArticle:
+    def setup_method(self):
+        self.handler = DjangoArticleHandler()
+
+    def test_a_demoted_article_stays_demoted(self):
+        article = _published_then_demoted(UserFactory(trust_level=TrustLevel.ASSUMED))
+
+        self.handler.publish(article.id)
+
+        article.refresh_from_db()
+        assert article.global_visibility == ArticleGlobalVisibility.DEMOTED
+
+    def test_opens_no_new_moderation_item(self):
+        article = _published_then_demoted(UserFactory(trust_level=TrustLevel.ASSUMED))
+        article.moderation_items.update(status=ModerationStatus.REJECTED)
+
+        self.handler.publish(article.id)
+
+        assert _open_items_for(article) == 0
+
+    def test_keeps_the_original_publish_date(self):
+        article = _published_then_demoted(UserFactory(trust_level=TrustLevel.TRUSTED))
+        original = article.published_at
+
+        self.handler.publish(article.id, published_at=timezone.now())
+
+        article.refresh_from_db()
+        assert article.published_at == original
+
+    def test_enqueues_no_fan_out(self):
+        article = _published_then_demoted(UserFactory(trust_level=TrustLevel.TRUSTED))
+
+        with _patched_enqueue() as enqueue:
+            self.handler.publish(article.id)
+
+        enqueue.assert_not_called()
 
 
 @pytest.mark.django_db

@@ -932,6 +932,26 @@ class TestPublishArticle:
         )
         assert_that(response.status_code, equal_to(422))
 
+    def test_republishing_a_demoted_article_leaves_it_demoted(
+        self, client, user, auth_headers
+    ) -> None:
+        article = PublishedArticleFactory(
+            project=ProjectFactory(owner=user),
+            author=user,
+            global_visibility=ArticleGlobalVisibility.DEMOTED,
+        )
+
+        response = _post(
+            client, f"/api/articles/{article.id}/publish", {}, auth_headers
+        )
+
+        assert_that(response.status_code, equal_to(200))
+        article.refresh_from_db()
+        assert_that(
+            article.global_visibility, equal_to(ArticleGlobalVisibility.DEMOTED)
+        )
+        assert_that(article.moderation_items.count(), equal_to(0))
+
     def test_unknown_article_returns_404(self, client, user, auth_headers) -> None:
         fake = "00000000-0000-0000-0000-000000000000"
         response = _post(

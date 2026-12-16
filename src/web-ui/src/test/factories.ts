@@ -1,4 +1,6 @@
 import type {
+  ModerationRow,
+  ModerationUser,
   ReviewCompetitionDetailResponse,
   ReviewProject,
   User,
@@ -115,5 +117,56 @@ export function makeReadyReviewState(
     data,
     ranked: data.ranked_projects,
     pool: data.pool_projects,
+  };
+}
+
+let moderationRowCounter = 0;
+
+/** A queue row: an assumed author's live article with an open item. */
+export function makeModerationRow(
+  overrides: Partial<ModerationRow> = {},
+): ModerationRow {
+  moderationRowCounter += 1;
+  const n = moderationRowCounter;
+  return {
+    type: "article",
+    id: `article-${n}`,
+    title: `Article ${n}`,
+    excerpt: `What article ${n} says`,
+    link: `/projects/a-project/articles/article-${n}`,
+    state: "auto",
+    is_live: true,
+    published_at: "2026-12-01T10:00:00Z",
+    author: {
+      id: `author-${n}`,
+      name: `Author ${n}`,
+      trust_level: "assumed",
+      joined_at: "2026-11-01T10:00:00Z",
+    },
+    last_decision: null,
+    item: {
+      id: `item-${n}`,
+      reason: "new_content",
+      status: "open",
+      created_at: "2026-12-01T10:00:00Z",
+    },
+    ...overrides,
+  };
+}
+
+let moderationUserCounter = 0;
+
+export function makeModerationUser(
+  overrides: Partial<ModerationUser> = {},
+): ModerationUser {
+  moderationUserCounter += 1;
+  return {
+    id: `user-m${moderationUserCounter}`,
+    name: `Person ${moderationUserCounter}`,
+    trust_level: "assumed",
+    joined_at: "2026-11-01T10:00:00Z",
+    is_moderator: false,
+    open_item_count: 0,
+    ...overrides,
   };
 }

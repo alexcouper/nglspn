@@ -50,11 +50,22 @@ def resolve_visible_project_or_404(
         return resolved
     if resolved.status == ProjectStatus.APPROVED:
         return resolved
-    if user is not None and user.is_superuser:
-        return resolved
-    if user is not None and REPO.project.user_can_edit(resolved.id, user.id):
+    if can_view_hidden_project(resolved, user):
         return resolved
     return 404, {"detail": "Project not found"}
+
+
+def can_view_hidden_project(project: Project, user: User | None) -> bool:
+    """Who may read a project the site is not showing: its editors, a
+    superuser, and a moderator once it has been submitted. A draft is not
+    a moderator's business."""
+    if user is None:
+        return False
+    if user.is_superuser:
+        return True
+    if user.is_moderator and project.status != ProjectStatus.DRAFT:
+        return True
+    return REPO.project.user_can_edit(project.id, user.id)
 
 
 def can_edit_article(article: Article, user_id: UUID) -> bool:

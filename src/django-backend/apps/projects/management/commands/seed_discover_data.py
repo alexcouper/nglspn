@@ -221,7 +221,6 @@ class Command(BaseCommand):
             defaults={
                 "first_name": "Seed",
                 "last_name": "User",
-                "kennitala": "0000000000",
                 "is_verified": True,
                 "is_active": True,
             },

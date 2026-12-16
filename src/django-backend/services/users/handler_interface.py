@@ -18,7 +18,6 @@ if TYPE_CHECKING:
 class RegisterUserInput:
     email: str
     password: str
-    kennitala: str
     first_name: str
     last_name: str
 

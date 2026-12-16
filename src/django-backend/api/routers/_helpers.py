@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from api.auth.jwt import get_user_from_token
+from api.auth.security import blocking_onboarding_step
 from apps.projects.models import ProjectStatus
 from services import REPO
 from services.project.exceptions import ProjectNotFoundError
@@ -18,10 +19,18 @@ if TYPE_CHECKING:
 
 
 def get_optional_user(request: HttpRequest) -> User | None:
+    """The viewer on a public route, or None for a visitor.
+
+    A user that `auth` would refuse for unfinished onboarding counts as a
+    visitor here: no 403, and nothing a logged-in viewer would see.
+    """
     auth_header = request.headers.get("Authorization", "")
-    if auth_header.startswith("Bearer "):
-        return get_user_from_token(auth_header[7:])
-    return None
+    if not auth_header.startswith("Bearer "):
+        return None
+    user = get_user_from_token(auth_header[7:])
+    if user is None or blocking_onboarding_step(user) is not None:
+        return None
+    return user
 
 
 def resolve_project_or_404(

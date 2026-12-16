@@ -1,7 +1,8 @@
 from unittest.mock import patch
 
 import pytest
-from hamcrest import assert_that, empty, equal_to, has_length
+from django.utils import timezone
+from hamcrest import assert_that, contains_exactly, empty, equal_to, has_length
 
 from services.registration.django_impl.handler import DjangoRegistrationHandler
 from services.registration.steps import ONBOARDING_STEPS, OnboardingStep
@@ -13,7 +14,64 @@ def handler():
     return DjangoRegistrationHandler()
 
 
+@pytest.fixture
+def kenni_on(settings):
+    settings.KENNI_ISSUER = "https://idp.kenni.test/naglasupan.is"
+
+
+@pytest.fixture
+def kenni_off(settings):
+    settings.KENNI_ISSUER = ""
+
+
+def pending_step_ids(handler, user) -> list[str]:
+    return [step.id for step in handler.get_pending_steps(user)]
+
+
+def identity_unverified_user(**kwargs):
+    return UserFactory(identity_verified_at=None, **kwargs)
+
+
+def identity_verified_user(**kwargs):
+    return UserFactory(identity_verified_at=timezone.now(), **kwargs)
+
+
 @pytest.mark.django_db
+class TestVerifyIdentityStep:
+    def test_is_pending_for_an_unverified_user_when_kenni_is_on(
+        self, handler, kenni_on
+    ) -> None:
+        user = identity_unverified_user()
+
+        assert_that(
+            pending_step_ids(handler, user), contains_exactly("verify-identity")
+        )
+
+    def test_is_done_once_the_user_is_identity_verified(
+        self, handler, kenni_on
+    ) -> None:
+        user = identity_verified_user()
+
+        assert_that(pending_step_ids(handler, user), empty())
+
+    def test_is_hidden_when_kenni_is_off(self, handler, kenni_off) -> None:
+        user = identity_unverified_user()
+
+        assert_that(pending_step_ids(handler, user), empty())
+
+    def test_sits_between_verify_email_and_complete_profile(
+        self, handler, kenni_on
+    ) -> None:
+        user = identity_unverified_user(is_verified=False, first_name="", last_name="")
+
+        assert_that(
+            pending_step_ids(handler, user),
+            contains_exactly("verify-email", "verify-identity", "complete-profile"),
+        )
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("kenni_off")
 class TestGetPendingSteps:
     def test_verified_user_has_no_pending_steps(self, handler) -> None:
         user = UserFactory(is_verified=True)

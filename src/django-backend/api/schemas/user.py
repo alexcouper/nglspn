@@ -10,7 +10,6 @@ from apps.users.models import ArticleEmailFrequency, DiscussionEmailFrequency
 class UserCreate(Schema):
     email: str
     password: str
-    kennitala: str
     first_name: str = ""
     last_name: str = ""
 
@@ -22,6 +21,8 @@ class UserResponse(Schema):
     last_name: str
     info: str
     is_verified: bool
+    # Null until the user has proven a kennitala (Kenni) or staff vouched.
+    identity_verified_at: datetime | None = None
     is_system_user: bool = False
     # Resolved off `User.avatar_url`: null until an upload has completed.
     avatar_url: str | None = None

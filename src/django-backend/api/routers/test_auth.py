@@ -892,6 +892,63 @@ class TestUpdateCurrentUser:
         assert_that(response.status_code, equal_to(200))
 
 
+def registration(**overrides):
+    return {
+        "email": "newuser@example.com",
+        "password": "securepassword123",
+        "first_name": "Test",
+        "last_name": "User",
+        **overrides,
+    }
+
+
+def register(client, payload):
+    return client.post(
+        "/api/auth/register",
+        data=json.dumps(payload),
+        content_type="application/json",
+    )
+
+
+def assert_registered_without_kennitala(response, email) -> None:
+    assert_that(response.status_code, equal_to(201))
+    assert_that(User.objects.get(email=email).kennitala, equal_to(None))
+
+
+def assert_generic_registration_failure(response) -> None:
+    assert_that(response.status_code, equal_to(400))
+    assert_that(
+        response.json(),
+        has_entries(
+            detail="Registration failed. Please check your information and try again."
+        ),
+    )
+
+
+@pytest.mark.django_db
+class TestRegisterWithoutKennitala:
+    def test_registers_with_email_password_and_names_only(self, client) -> None:
+        response = register(client, registration(email="plain@example.com"))
+
+        assert_registered_without_kennitala(response, "plain@example.com")
+
+    def test_ignores_a_kennitala_sent_by_an_old_client(self, client) -> None:
+        response = register(
+            client, registration(email="old@example.com", kennitala="1234567890")
+        )
+
+        assert_registered_without_kennitala(response, "old@example.com")
+
+    def test_a_kennitala_held_by_another_user_does_not_block_registration(
+        self, client, user
+    ) -> None:
+        response = register(
+            client, registration(email="other@example.com", kennitala=user.kennitala)
+        )
+
+        assert_registered_without_kennitala(response, "other@example.com")
+
+
 @pytest.mark.django_db
 class TestKennitalaNotExposed:
     def test_me_does_not_return_kennitala(self, client, user, auth_headers) -> None:
@@ -901,19 +958,7 @@ class TestKennitalaNotExposed:
         assert_that(response.json(), not_(has_key("kennitala")))
 
     def test_register_does_not_return_kennitala(self, client, db) -> None:
-        response = client.post(
-            "/api/auth/register",
-            data=json.dumps(
-                {
-                    "email": "newuser@example.com",
-                    "password": "securepassword123",
-                    "kennitala": "1234567890",
-                    "first_name": "Test",
-                    "last_name": "User",
-                }
-            ),
-            content_type="application/json",
-        )
+        response = register(client, registration())
 
         assert_that(response.status_code, equal_to(201))
         assert_that(response.json(), not_(has_key("kennitala")))
@@ -964,52 +1009,9 @@ class TestVerifyEmailRateLimit:
 @pytest.mark.django_db
 class TestUserEnumeration:
     def test_register_existing_email_generic_error(self, client, user) -> None:
-        response = client.post(
-            "/api/auth/register",
-            data=json.dumps(
-                {
-                    "email": user.email,
-                    "password": "securepassword123",
-                    "kennitala": "9999999999",
-                    "first_name": "Test",
-                    "last_name": "User",
-                }
-            ),
-            content_type="application/json",
-        )
+        response = register(client, registration(email=user.email))
 
-        assert_that(response.status_code, equal_to(400))
-        assert_that(
-            response.json(),
-            has_entries(
-                detail="Registration failed."
-                " Please check your information and try again."
-            ),
-        )
-
-    def test_register_existing_kennitala_generic_error(self, client, user) -> None:
-        response = client.post(
-            "/api/auth/register",
-            data=json.dumps(
-                {
-                    "email": "unique@example.com",
-                    "password": "securepassword123",
-                    "kennitala": user.kennitala,
-                    "first_name": "Test",
-                    "last_name": "User",
-                }
-            ),
-            content_type="application/json",
-        )
-
-        assert_that(response.status_code, equal_to(400))
-        assert_that(
-            response.json(),
-            has_entries(
-                detail="Registration failed."
-                " Please check your information and try again."
-            ),
-        )
+        assert_generic_registration_failure(response)
 
     def test_login_inactive_same_as_invalid(self, client, db) -> None:
         inactive_user = UserFactory(is_active=False)

@@ -8,6 +8,7 @@ from django.contrib.auth.models import (
     PermissionsMixin,
 )
 from django.db import models
+from django.utils import timezone
 from django.utils.functional import cached_property
 
 from apps.projects.models import UploadStatus
@@ -36,6 +37,11 @@ class TrustLevel(models.TextChoices):
     TRUSTED = "trusted", "Trusted"
 
 
+class IdentityVerifier(models.TextChoices):
+    KENNI = "kenni", "Kenni"
+    STAFF = "staff", "Staff"
+
+
 class UserManager(BaseUserManager["User"]):
     def create_user(
         self,
@@ -62,6 +68,8 @@ class UserManager(BaseUserManager["User"]):
         extra_fields.setdefault("is_superuser", True)
         extra_fields.setdefault("is_verified", True)
         extra_fields.setdefault("trust_level", TrustLevel.TRUSTED)
+        extra_fields.setdefault("identity_verified_at", timezone.now())
+        extra_fields.setdefault("identity_verified_by", IdentityVerifier.STAFF)
 
         if extra_fields.get("is_staff") is not True:
             msg = "Superuser must have is_staff=True."
@@ -86,7 +94,15 @@ class User(AbstractBaseUser, PermissionsMixin):
         blank=False,
     )
     info = models.TextField(default="", blank=True)
+    # Email verified. Proof of a real kennitala is `identity_verified_at`.
     is_verified = models.BooleanField(default=False)
+    identity_verified_at = models.DateTimeField(null=True, blank=True)
+    identity_verified_by = models.CharField(
+        max_length=10,
+        choices=IdentityVerifier.choices,
+        default="",
+        blank=True,
+    )
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
     is_system_user = models.BooleanField(default=False)
@@ -122,7 +138,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     objects = UserManager()
 
     USERNAME_FIELD = "email"
-    REQUIRED_FIELDS = ["kennitala"]
+    REQUIRED_FIELDS = []
 
     class Meta:
         db_table = "users"
@@ -145,6 +161,10 @@ class User(AbstractBaseUser, PermissionsMixin):
         if not self.is_active:
             return False
         return self.is_superuser or MODERATORS_GROUP in self.group_names
+
+    @property
+    def is_identity_verified(self) -> bool:
+        return self.identity_verified_at is not None
 
     @property
     def avatar_url(self) -> str | None:
@@ -207,6 +227,35 @@ class UserAvatar(models.Model):
     @property
     def url(self) -> str:
         return f"{settings.S3_PUBLIC_URL_BASE}/{self.storage_key}"
+
+
+class KenniAuthorization(models.Model):
+    """The one outstanding Kenni login a user can have, from `start` until its
+    callback.
+
+    In the database, not the cache: the cache is per-process, and the callback
+    may reach a different worker or a restarted pod. The callback deletes the
+    row before it does anything else, so a state is good for one attempt. Keyed
+    by user, so a second `start` replaces the first rather than adding to it.
+    """
+
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        primary_key=True,
+        related_name="kenni_authorization",
+    )
+    state = models.CharField(max_length=64, unique=True)
+    nonce = models.CharField(max_length=64)
+    code_verifier = models.CharField(max_length=128)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+
+    class Meta:
+        db_table = "kenni_authorizations"
+
+    def __str__(self) -> str:
+        return f"Kenni authorization for {self.user_id}"
 
 
 class EmailVerificationCode(models.Model):

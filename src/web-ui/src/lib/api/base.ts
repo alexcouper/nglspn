@@ -36,6 +36,20 @@ export class AuthExpiredError extends Error {
 
 type RefreshOutcome = "refreshed" | "invalid" | "transient";
 
+// The backend's onboarding gate refuses a logged-in user who still owes an
+// onboarding step with 403 and `{"onboarding_step": ...}` (not in the OpenAPI
+// spec). AuthProvider answers the event by reloading the user and sending them
+// to /onboarding.
+export const ONBOARDING_REQUIRED_EVENT = "auth:onboarding-required";
+
+function isOnboardingRefusal(body: unknown): boolean {
+  return (
+    typeof body === "object" &&
+    body !== null &&
+    typeof (body as Record<string, unknown>).onboarding_step === "string"
+  );
+}
+
 // Who the session belongs to, remembered across reloads. A refresh must never
 // change the answer: the refresh cookie is set by the API host and a forged
 // cross-site login could plant someone else's, so a refresh that comes back as
@@ -232,6 +246,9 @@ export class APIClient {
       // throw a SyntaxError that reads to the user like a bug in our client.
       const body = await response.json().catch(() => ({}));
       const error = body as ApiError;
+      if (response.status === 403 && typeof window !== "undefined" && isOnboardingRefusal(body)) {
+        window.dispatchEvent(new Event(ONBOARDING_REQUIRED_EVENT));
+      }
       throw new ApiRequestError(
         error.detail || "Request failed",
         body,

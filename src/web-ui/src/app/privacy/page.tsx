@@ -24,7 +24,12 @@ export default async function PrivacyPolicyPage() {
     section(
       t("whatWeCollect.heading"),
       t("whatWeCollect.intro"),
-      bullets(t("whatWeCollect.account"), t("whatWeCollect.identity"), t("whatWeCollect.content")),
+      bullets(
+        t("whatWeCollect.account"),
+        t("whatWeCollect.identity"),
+        t("whatWeCollect.identityEarlier"),
+        t("whatWeCollect.content"),
+      ),
       t("whatWeCollect.technical"),
     ),
     section(
@@ -33,7 +38,13 @@ export default async function PrivacyPolicyPage() {
       bullets(t("legalBasis.contract"), t("legalBasis.legitimateInterest"), t("legalBasis.consent")),
     ),
     section(t("howWeUse.heading"), t("howWeUse.purposes"), t("howWeUse.noThirdParty")),
-    section(t("sharing.heading"), t("sharing.noSale"), t("sharing.processors"), t("sharing.publicContent")),
+    section(
+      t("sharing.heading"),
+      t("sharing.noSale"),
+      t("sharing.processors"),
+      t("sharing.kenni"),
+      t("sharing.publicContent"),
+    ),
     section(t("storage.heading"), t("storage.text")),
     section(t("retention.heading"), t("retention.account"), t("retention.logs")),
     section(t("cookies.heading"), t("cookies.text")),

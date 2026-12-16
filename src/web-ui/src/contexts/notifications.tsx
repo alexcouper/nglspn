@@ -63,7 +63,10 @@ function diffActiveKeys(
 }
 
 export function NotificationsProvider({ children }: { children: ReactNode }) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
+  // The notification endpoints are gated: a user who still owes an onboarding
+  // step would get a 403 on every poll.
+  const canPoll = isAuthenticated && (user?.pending_onboarding_steps.length ?? 0) === 0;
   const [summary, setSummary] = useState<NotificationSummary | null>(null);
   const [groups, setGroups] = useState<NotificationGroup[]>([]);
   const [loadingGroups, setLoadingGroups] = useState(false);
@@ -100,7 +103,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refreshGroups = useCallback(async () => {
-    if (!isAuthenticated) return;
+    if (!canPoll) return;
     setLoadingGroups(true);
     try {
       const next = await api.notifications.listGroups();
@@ -111,10 +114,10 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoadingGroups(false);
     }
-  }, [isAuthenticated, fireDiff]);
+  }, [canPoll, fireDiff]);
 
   const refreshSummary = useCallback(async () => {
-    if (!isAuthenticated) return;
+    if (!canPoll) return;
     try {
       const next = await api.notifications.getSummary();
       setSummary(next);
@@ -132,7 +135,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     } catch {
       // swallow
     }
-  }, [isAuthenticated, refreshGroups]);
+  }, [canPoll, refreshGroups]);
 
   const markThreadRead = useCallback(
     async (rootDiscussionId: string) => {
@@ -183,7 +186,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (!canPoll) {
       setSummary(null);
       setGroups([]);
       lastGroupKeysRef.current = new Set();
@@ -204,7 +207,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       window.clearInterval(intervalId);
       window.removeEventListener("focus", onFocus);
     };
-  }, [isAuthenticated, refreshSummary]);
+  }, [canPoll, refreshSummary]);
 
   return (
     <NotificationsContext.Provider

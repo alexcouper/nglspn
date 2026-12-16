@@ -8,15 +8,16 @@ import {
   useState,
   ReactNode,
 } from "react";
+import { useRouter } from "next/navigation";
 import { api, User } from "@/lib/api";
-import { AuthExpiredError } from "@/lib/api/base";
+import { AuthExpiredError, ONBOARDING_REQUIRED_EVENT } from "@/lib/api/base";
 
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<User>;
-  register: (email: string, password: string, kennitala: string) => Promise<User>;
+  register: (email: string, password: string) => Promise<User>;
   logout: () => Promise<void>;
   getToken: () => string | null;
   refreshUser: () => Promise<User | null>;
@@ -39,6 +40,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Set when the startup check gave up without an answer. Until someone gets
   // one, the events below run the check again.
   const awaitingRecovery = useRef(false);
+
+  const router = useRouter();
+  const routerRef = useRef(router);
+  useEffect(() => {
+    routerRef.current = router;
+  }, [router]);
 
   useEffect(() => {
     let cancelled = false;
@@ -112,7 +119,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(null);
     };
 
+    // A gated endpoint refused the user for a pending onboarding step: their
+    // state changed under a live session (a stale tab). GET /me is opted out
+    // of the gate, so the reload cannot raise the event again; refusals that
+    // arrive together share one reload; and the user is sent on only when the
+    // fresh answer has a step pending, so /onboarding, which sends a user with
+    // none back out, cannot bounce them.
+    let reloadingForOnboarding = false;
+    const handleOnboardingRequired = async () => {
+      if (reloadingForOnboarding) return;
+      reloadingForOnboarding = true;
+      try {
+        const userData = await api.auth.getCurrentUser();
+        if (cancelled) return;
+        setUser(userData);
+        if (
+          userData.pending_onboarding_steps.length > 0 &&
+          window.location.pathname !== "/onboarding"
+        ) {
+          routerRef.current.push("/onboarding");
+        }
+      } catch {
+        // A 401 is handled by the client's logout path; anything else leaves
+        // the session as it was.
+      } finally {
+        reloadingForOnboarding = false;
+      }
+    };
+
     window.addEventListener("auth:logout", handleLogout);
+    window.addEventListener(ONBOARDING_REQUIRED_EVENT, handleOnboardingRequired);
     window.addEventListener("auth:refreshed", recheck);
     window.addEventListener("online", recheck);
     document.addEventListener("visibilitychange", handleVisibilityChange);
@@ -120,6 +156,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cancelled = true;
       clearTimeout(retryTimer);
       window.removeEventListener("auth:logout", handleLogout);
+      window.removeEventListener(ONBOARDING_REQUIRED_EVENT, handleOnboardingRequired);
       window.removeEventListener("auth:refreshed", recheck);
       window.removeEventListener("online", recheck);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
@@ -134,8 +171,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return userData;
   };
 
-  const register = async (email: string, password: string, kennitala: string): Promise<User> => {
-    await api.auth.register({ email, password, kennitala });
+  const register = async (email: string, password: string): Promise<User> => {
+    await api.auth.register({ email, password });
     // Auto-login after registration
     return await login(email, password);
   };

@@ -1,8 +1,9 @@
 from typing import Any
 
-from django.http import HttpRequest
+from django.http import HttpRequest, HttpResponse
 from ninja import NinjaAPI
 
+from api.auth.security import OnboardingIncompleteError
 from api.parser import JsonOnlyParser
 from api.routers import (
     article_items,
@@ -28,6 +29,14 @@ api = NinjaAPI(
     version="1.0.0",
     parser=JsonOnlyParser(),
 )
+
+
+@api.exception_handler(OnboardingIncompleteError)
+def onboarding_incomplete(
+    request: HttpRequest, exc: OnboardingIncompleteError
+) -> HttpResponse:
+    return api.create_response(request, exc.body(), status=exc.status_code)
+
 
 # Add routers
 api.add_router("/auth", auth.router)

@@ -37,6 +37,7 @@ from apps.tags.models import Tag, TagCategory, TagStatus
 from apps.users.models import (
     MODERATORS_GROUP,
     EmailVerificationCode,
+    IdentityVerifier,
     PasswordResetCode,
     UserAvatar,
 )
@@ -53,7 +54,11 @@ class UserFactory(factory.django.DjangoModelFactory):
     kennitala = factory.Sequence(lambda n: f"{n:010d}")
     first_name = factory.Faker("first_name")
     last_name = factory.Faker("last_name")
+    # Past onboarding by default, so the API's onboarding gate lets them in.
+    # Tests about an unverified user say so.
     is_verified = True
+    identity_verified_at = factory.LazyFunction(timezone.now)
+    identity_verified_by = IdentityVerifier.STAFF
     is_active = True
 
     @classmethod

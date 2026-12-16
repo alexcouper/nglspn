@@ -37,8 +37,6 @@
     "emailPlaceholder": "you@example.com",
     "password": "Password",
     "passwordPlaceholder": "At least 8 characters",
-    "kennitala": "Kennitala",
-    "kennitalaPlaceholder": "10 digits",
     "privacyNotice": "By creating an account, you agree to our <link>Privacy Policy</link>.",
     "submit": "Create Account",
     "submitting": "Creating account...",
@@ -46,7 +44,6 @@
     "logIn": "Log in",
     "errors": {
       "passwordTooShort": "Password must be at least 8 characters",
-      "kennitalaFormat": "Kennitala must be exactly 10 digits",
       "failed": "Registration failed"
     }
   },
@@ -73,5 +70,37 @@
     "errors": {
       "saveFailed": "Failed to save. Please try again."
     }
+  },
+  "verifyIdentity": {
+    "title": "Confirm identity",
+    "start": "Authenticate with electronic ID via kenni.is",
+    "starting": "Opening kenni.is...",
+    "why": {
+      "toggle": "Why we ask",
+      "reasons": {
+        "connection": "To confirm you have a connection to Iceland.",
+        "oneAccount": "To make sure each person has only one account."
+      },
+      "storage": "We store your kennitala and never show it to other users. If your profile has no name yet, we use the one on your electronic ID.",
+      "privacy": "Privacy policy"
+    },
+    "errors": {
+      "rateLimited": "Too many attempts. Wait a minute and try again.",
+      "unavailable": "kenni.is is not responding. Try again in a moment.",
+      "startFailed": "Couldn't open kenni.is. Try again."
+    }
+  },
+  "verifyIdentityCallback": {
+    "verifying": "Confirming your identity...",
+    "failedTitle": "Identity not confirmed",
+    "cancelled": "The electronic ID sign-in was cancelled. Nothing was changed.",
+    "incomplete": "The electronic ID answer is missing from this link. Start the check again.",
+    "loggedOut": "You need to be logged in to finish the check. Log in and start it again.",
+    "logIn": "Log in",
+    "taken": "This kennitala already has an account.",
+    "takenHelp": "Log in to that account instead, or <link>contact us</link> if you think this is wrong.",
+    "switchAccount": "Log out",
+    "unavailable": "kenni.is is not responding. Start the check again in a moment.",
+    "failed": "The check didn't go through. Start it again."
   }
 }

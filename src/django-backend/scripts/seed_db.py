@@ -13,8 +13,6 @@ Usage:
 
 import os
 import random
-import secrets
-import string
 import sys
 from datetime import date
 from pathlib import Path
@@ -468,10 +466,6 @@ COMPETITIONS = [
 ]
 
 
-def generate_kennitala() -> str:
-    return "".join(secrets.choice(string.digits) for _ in range(10))
-
-
 def create_users() -> list[User]:
     print("Creating users...")
     created = []
@@ -481,7 +475,6 @@ def create_users() -> list[User]:
             defaults={
                 "first_name": u["first_name"],
                 "last_name": u["last_name"],
-                "kennitala": generate_kennitala(),
                 "is_verified": True,
             },
         )
@@ -691,7 +684,6 @@ def main() -> None:
     # Create marker so we know seed data exists
     User.objects.create(
         email=SEED_MARKER_EMAIL,
-        kennitala=generate_kennitala(),
         first_name="Seed",
         last_name="Marker",
         is_active=False,

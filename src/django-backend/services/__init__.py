@@ -21,6 +21,8 @@ from services.feed.query_interface import FeedQueryInterface
 from services.follows.django_impl import DjangoFollowHandler, DjangoFollowQuery
 from services.follows.handler_interface import FollowHandlerInterface
 from services.follows.query_interface import FollowQueryInterface
+from services.identity.django_impl import DjangoIdentityHandler
+from services.identity.handler_interface import IdentityHandlerInterface
 from services.images.django_impl import DjangoImageHandler, DjangoImageQuery
 from services.images.handler_interface import ImageHandlerInterface
 from services.images.query_interface import ImageQueryInterface
@@ -58,6 +60,7 @@ class HandlerServices:
     email: EmailHandlerInterface = field(default_factory=DjangoEmailHandler)
     feed: FeedHandlerInterface = field(default_factory=DjangoFeedHandler)
     follows: FollowHandlerInterface = field(default_factory=DjangoFollowHandler)
+    identity: IdentityHandlerInterface = field(default_factory=DjangoIdentityHandler)
     images: ImageHandlerInterface = field(default_factory=DjangoImageHandler)
     moderation: ModerationHandlerInterface = field(
         default_factory=DjangoModerationHandler

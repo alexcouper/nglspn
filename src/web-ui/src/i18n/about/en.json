@@ -89,7 +89,7 @@
   "privacy": {
     "metaTitle": "Privacy Policy - Naglasúpan",
     "title": "Privacy Policy",
-    "lastUpdated": "*Last updated: 25 February 2026*",
+    "lastUpdated": "*Last updated: 16 December 2026*",
     "whoWeAre": {
       "heading": "Who we are",
       "operator": "Naglasúpan is a community platform for Iceland-based developers. The site is operated by Codalens ehf. (KT 570125-0280), registered in Iceland.",
@@ -99,7 +99,8 @@
       "heading": "What we collect",
       "intro": "We collect the personal information you provide when you create an account or use the platform:",
       "account": "**Account information**: your name, email address, and password.",
-      "identity": "**Identity verification**: during signup, we verify your connection to the Icelandic developer community. This may involve checking your professional background. We do not store identity documents.",
+      "identity": "**Identity verification**: once per account, after you sign up, you confirm your kennitala with electronic ID (rafræn skilríki or Auðkennisappið) through [Kenni](https://www.kenni.is), an Icelandic sign-in service. Kenni gives us your kennitala and the name on your electronic ID. We store the kennitala. If your account has no name yet, we fill it in from that name. We keep nothing else from Kenni. We use the kennitala to confirm you have a connection to Iceland and to make sure each person has only one account. It is never shown to other users and is not written to our logs. Our staff can see it in the site's administration.",
+      "identityEarlier": "**Kennitala on older accounts**: accounts created before we introduced this step were not asked to verify and keep working as before. If you typed a kennitala when you signed up, it is stored but was never checked. It is handled the same way as a confirmed one. If someone later confirms that number with their own electronic ID, it is removed from your account.",
       "content": "**Content**: anything you choose to submit, publish, or interact with on the platform.",
       "technical": "We also collect technical data automatically when you use the site, such as your IP address and browser information. This is used for security, to operate the service, and to understand how the platform is used in aggregate."
     },
@@ -112,13 +113,14 @@
     },
     "howWeUse": {
       "heading": "How we use it",
-      "purposes": "We use your data to operate and improve the platform. This includes running your account, displaying content you publish, communicating with you about things you have opted in to, and monitoring the health and performance of the service.",
+      "purposes": "We use your data to operate and improve the platform. This includes running your account, verifying your identity once, displaying content you publish, communicating with you about things you have opted in to, and monitoring the health and performance of the service.",
       "noThirdParty": "We do not use third-party analytics or advertising services."
     },
     "sharing": {
       "heading": "Data sharing",
       "noSale": "We do not sell your personal data.",
       "processors": "To operate the platform, we use a limited number of third-party service providers (such as cloud hosting and email delivery). These processors only access data as necessary to provide their services and are bound by data processing agreements.",
+      "kenni": "Identity verification goes through Kenni. You sign in with your electronic ID on Kenni's site, not ours, and Kenni sends us your kennitala and the name on your electronic ID. We send Kenni nothing about you.",
       "publicContent": "Content you publish on the platform is public by nature. Projects and other public content may be promoted on external channels (such as social media) to support the Icelandic developer community. You can opt out of external promotion in your profile settings."
     },
     "storage": {

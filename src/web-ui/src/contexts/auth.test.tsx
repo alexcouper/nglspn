@@ -13,6 +13,9 @@ import {
   type FetchStep,
 } from "@/test/helpers";
 
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+
 interface AuthSnapshot {
   isLoading: boolean;
   user: User | null;
@@ -70,6 +73,9 @@ const refreshRejected = () =>
 const refreshSucceeds = () =>
   jsonResponse({ body: { access_token: "fresh-access-token", token_type: "bearer" } });
 const logoutSucceeds = () => new Response(null, { status: 204 });
+const owesOnboardingStep = (step = "verify-identity") =>
+  jsonResponse({ status: 403, body: { detail: "Finish onboarding first.", onboarding_step: step } });
+const forbidden = () => jsonResponse({ status: 403, body: { detail: "Not a moderator." } });
 // Rejects only when fetch reaches this step. A promise rejected up front would
 // sit unhandled while earlier steps and retry timers run.
 const offline = (): FetchStep => () => networkError();
@@ -97,6 +103,26 @@ async function dispatch(target: EventTarget, eventName: string) {
 
 function setTabVisibility(state: DocumentVisibilityState) {
   vi.spyOn(document, "visibilityState", "get").mockReturnValue(state);
+}
+
+/** A gated call from anywhere in the app, through the shared API client. */
+async function callGatedEndpoint() {
+  const { api } = await import("@/lib/api");
+  await act(async () => {
+    await api.notifications.getSummary().catch(() => {});
+  });
+}
+
+function currentlyOn(path: string) {
+  window.history.replaceState({}, "", path);
+}
+
+function expectSentToOnboardingOnce() {
+  expect(router.push.mock.calls).toEqual([["/onboarding"]]);
+}
+
+function expectNotRedirected() {
+  expect(router.push).not.toHaveBeenCalled();
 }
 
 function expectLoading({ auth }: MountedAuth) {
@@ -421,6 +447,76 @@ describe("AuthProvider", () => {
 
       answer(logoutSucceeds());
       await act(() => loggingOut);
+    });
+  });
+
+  describe("when a gated endpoint says an onboarding step is owed", () => {
+    const pending = () => makeUser({ pending_onboarding_steps: ["verify-identity"] });
+    let mounted: MountedAuth;
+
+    beforeEach(async () => {
+      router.push.mockClear();
+      currentlyOn("/my-projects");
+      seedAccessToken();
+      mockFetchSequence(me(user));
+      mounted = await mountAuthProvider();
+    });
+
+    afterEach(() => {
+      currentlyOn("/");
+    });
+
+    it("reloads the user and sends them to /onboarding", async () => {
+      const stillOwing = pending();
+      const fetchMock = mockFetchSequence(owesOnboardingStep(), me(stillOwing));
+
+      await callGatedEndpoint();
+
+      expect(requestsTo(fetchMock, "/api/auth/me")).toHaveLength(1);
+      expectSignedInAs(mounted, stillOwing);
+      expectSentToOnboardingOnce();
+    });
+
+    it("reloads once for refusals that arrive together", async () => {
+      let answerMe!: (response: Response) => void;
+      const fetchMock = mockFetchSequence(
+        owesOnboardingStep(),
+        new Promise<Response>((resolve) => (answerMe = resolve)),
+        owesOnboardingStep(),
+      );
+
+      await callGatedEndpoint();
+      await callGatedEndpoint();
+      await act(async () => answerMe(me(pending())));
+
+      expect(requestsTo(fetchMock, "/api/auth/me")).toHaveLength(1);
+      expectSentToOnboardingOnce();
+    });
+
+    it("stays put when the user is already on /onboarding", async () => {
+      currentlyOn("/onboarding");
+      mockFetchSequence(owesOnboardingStep(), me(pending()));
+
+      await callGatedEndpoint();
+
+      expectNotRedirected();
+    });
+
+    it("stays put when the reloaded user owes nothing, so /onboarding cannot bounce them back", async () => {
+      mockFetchSequence(owesOnboardingStep(), me(user));
+
+      await callGatedEndpoint();
+
+      expectNotRedirected();
+    });
+
+    it("ignores a 403 that is not about onboarding", async () => {
+      const fetchMock = mockFetchSequence(forbidden());
+
+      await callGatedEndpoint();
+
+      expect(requestsTo(fetchMock, "/api/auth/me")).toHaveLength(0);
+      expectNotRedirected();
     });
   });
 });

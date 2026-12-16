@@ -7,7 +7,11 @@ boolean with three trust levels, adds a moderator role, a review queue, pages
 to work the queue, and a content view where a moderator can find anything
 already live or already decided and change the decision.
 
-Status: design, not started. It becomes an OpenSpec change when work begins.
+Status: built, not yet merged or deployed. All six steps of the build order are
+done, one jj change each. The landed behaviour is recorded in `openspec/specs/`
+(articles, discussions, project-draft-publish, community-submissions,
+notifications, latest-feed). Where the build differs from the text below, see
+[What was built differently](#what-was-built-differently).
 
 ## What exists today
 
@@ -207,6 +211,38 @@ author name, author trust level, author join date, last decision. Changing the A
 
 There is no row-action list in the UI yet, so the queue row is a new component.
 `Dialog`, the `badge-*` classes and `useToasts` are reused.
+
+## What was built differently
+
+- **Backfill.** A migration opens an item for every article and project that was
+  already pending, with no email.
+- **Moderator preview.** The public pages fetch without a token, so a hidden
+  article or project 404s even for a moderator. `/moderation/preview/[type]/[id]`
+  renders it client-side with the token. Hidden discussions show their full text
+  in the row.
+- **Republish.** Publishing an already-published article changes nothing. Before,
+  it recomputed visibility, so an author could undo a rejection.
+- **Article re-accept re-runs fan-out.** Accepting a demoted article goes through
+  the existing `set_global_visibility`: nobody is notified twice, but followers
+  gained since are notified and the article moves back up the front page.
+  Projects and discussions fire their side effects once, as designed.
+- **`Discussion.notified_at`.** New field; it is how held discussion
+  notifications are sent exactly once.
+- **Threads.** A discussion is live only if its parent is. Rejecting a thread
+  hides its replies; replying to a hidden thread is refused for everyone but its
+  author. A notification already sent for a discussion that is later rejected
+  drops out of the bell and digests, but an email already delivered cannot be
+  recalled.
+- **Drafts cannot be moderated.** Accept and reject refuse them.
+- **`content_edited_at` is also set on publish**, and is not moved by project
+  gallery image changes. A project whose only change is an image does not show
+  under "Edited since review".
+- **`ModerationItem.author` is nullable.** External articles may have no user.
+- **Author filter** in the content view is a text search on name or email.
+- **New superusers start `trusted`**, not only those present at migration time.
+- **Deploy repo.** `NEW_PROJECT_NOTIFICATION_EMAIL` is unused; remove it from
+  `naglasupan-hq`. Someone must be in the `moderators` group, or be a superuser,
+  for any email to go out.
 
 ## Not in this change
 

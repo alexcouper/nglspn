@@ -5,6 +5,11 @@ is read. This builds each layout from the newest published articles through
 the same `build_article_digest` the worker uses, and sends it with the
 configured email backend. Nothing is logged to `SentEmail` and no Notification
 row is touched, so it is safe to run against production.
+
+`--include-drafts` lets `--article` name a draft, to see its email before
+anything is published. A draft has no slug until it publishes, so name it by
+the id in its editor URL. Only the named article may be a draft: the rest of a
+lead or list batch is still the newest published articles.
 """
 
 from __future__ import annotations
@@ -61,12 +66,23 @@ class Command(BaseCommand):
             "--article",
             help="Slug or id of the article to lead with; default is the newest.",
         )
+        parser.add_argument(
+            "--include-drafts",
+            action="store_true",
+            help="Let --article name a draft. Nothing is published.",
+        )
 
     def handle(self, *args, **options) -> None:
         to = options["to"]
         layouts = LAYOUTS if options["layout"] == "all" else (options["layout"],)
+        include_drafts = options["include_drafts"]
+        if include_drafts and options["article"] is None:
+            msg = "--include-drafts needs --article: name the draft by its id."
+            raise CommandError(msg)
         articles = _newest_published(
-            options["article"], max(_ARTICLES_BY_LAYOUT.values())
+            options["article"],
+            max(_ARTICLES_BY_LAYOUT.values()),
+            include_drafts=include_drafts,
         )
         if not articles:
             msg = "No published articles to build a digest from."
@@ -88,18 +104,28 @@ class Command(BaseCommand):
             self.stdout.write(f"{layout}: sent {len(batch)} article(s) as {subject!r}")
 
 
-def _newest_published(lead: str | None, limit: int) -> list[Article]:
-    queryset = with_article_relations(
+def _newest_published(
+    lead: str | None, limit: int, *, include_drafts: bool = False
+) -> list[Article]:
+    published = with_article_relations(
         Article.objects.filter(state=ArticleState.PUBLISHED).order_by("-published_at")
     )
-    articles = list(queryset[:limit])
+    articles = list(published[:limit])
     if lead is None:
         return articles
     chosen = next((a for a in articles if lead in (a.slug, str(a.id))), None)
     if chosen is None:
-        chosen = queryset.filter(slug=lead).first() or _by_id(queryset, lead)
+        # Only the lookup widens for a draft: the batch around it stays
+        # published, so no other draft can ride along into the email.
+        candidates = (
+            with_article_relations(Article.objects.all())
+            if include_drafts
+            else published
+        )
+        chosen = candidates.filter(slug=lead).first() or _by_id(candidates, lead)
     if chosen is None:
-        msg = f"No published article with slug or id {lead!r}."
+        kind = "article" if include_drafts else "published article"
+        msg = f"No {kind} with slug or id {lead!r}."
         raise CommandError(msg)
     return [chosen, *[a for a in articles if a.pk != chosen.pk]][:limit]
 
